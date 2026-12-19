@@ -40,6 +40,10 @@ Revocation is checked on each request and at most every 250 ms on idle connectio
 MCP file access stays within configured roots, including symlink resolution.
 CLI import/export uses explicit paths. See [security](SECURITY.md).
 
+MCP tool input schemas are SchemaPin-signed so clients that enforce it, such as
+Symbiont, can verify them. The key is published at
+`/.well-known/schemapin.json`; see [schema signatures](spec/MCP.md#schema-signatures).
+
 ## Dependencies and releases
 
 `Cargo.toml` pins direct dependencies and the minimum Rust version; `Cargo.lock`

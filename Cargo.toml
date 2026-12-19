@@ -57,6 +57,7 @@ time = { version = "=0.3.55", features = ["formatting", "parsing", "macros"] }
 base64 = { version = "=0.22.1" }
 hex = { version = "=0.4.3" }
 tempfile = { version = "=3.27.0" }
+p256 = { version = "=0.14.0", default-features = false, features = ["ecdsa", "pem"] }
 proptest = { version = "=1.12.0" }
 toml = { version = "=1.2.3" }
 directories = { version = "=6.0.0" }

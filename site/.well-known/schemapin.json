@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.3",
+  "developer_name": "Tarnover, LLC",
+  "public_key_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOytADmXo94ptPfRCq7sob7OXa9bh\n0EMS76emv2943+beud2fdBMQNB08PIENFWDKuXdT/xVxHmsrTUTeU22lRA==\n-----END PUBLIC KEY-----\n",
+  "contact": "security@thirdkey.ai",
+  "revoked_keys": []
+}

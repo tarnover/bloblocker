@@ -7,3 +7,4 @@ __pycache__/
 /blob-test-home/
 
 .pytest_cache/
+/.keys/
