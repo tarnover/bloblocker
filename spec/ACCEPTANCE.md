@@ -115,9 +115,11 @@ Startup argument checks, CLI/MCP, worktrees, file handling and interactive
 passphrase unlock passed. The source was `290a3c4`; executable SHA-256:
 `1ab8dd7f0fe884b725bd7942e64a3792f7a2abc1bdfa82a4503e2b74d171f1c0`.
 
-Actual launchd loading/update/removal, sign-out/sign-in and native login Keychain
-startup still need a disposable graphical account.
-[Results and follow-up](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7881499526).
+Native Keychain initialization, restart, recovery and test-credential cleanup
+passed. The default and two custom LaunchAgents passed loading, updates and
+removal. After a real sign-out/sign-in, all three daemons were running before
+on-demand calls; separate read-only clients resumed each pinned checkpoint.
+[Final results](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7882393560).
 
 ### S3-compatible storage
 

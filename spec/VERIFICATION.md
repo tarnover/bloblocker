@@ -64,14 +64,15 @@ c06a3eb02e5cbf2558ee60fc2aa066bc6866abf07ed78129e02b29eee2d6818f
 
 Signed-download upgrades passed on Windows and macOS. The Windows restart,
 sign-in and checkpoint recovery [retest passed](https://github.com/tarnover/bloblocker/issues/10#issuecomment-7881406168).
-Native login/startup checks remain open for [macOS](https://github.com/tarnover/bloblocker/issues/13).
+The macOS [Keychain and real login checks passed](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7882393560)
+for the default and two custom lockers, including isolated checkpoint recovery.
 The [Mac performance retest](PERFORMANCE.md#signed-macos-rc3-retest) passed
 correctness checks; single-client latency remains under investigation.
 See [signed releases](SIGNED-RELEASES.md) and [release acceptance](ACCEPTANCE.md).
 
 The [stable-release validation build](https://github.com/tarnover/bloblocker/actions/runs/50592338453)
 at `87f28a5` passed the same gates. Its branch workflow signature and all 17
-payload hashes were verified locally; stable publication awaits the macOS check.
+payload hashes were verified locally. Native release acceptance is complete.
 
 ## Reproduce
 

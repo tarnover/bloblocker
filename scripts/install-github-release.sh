@@ -21,7 +21,7 @@ Usage: install.sh [options]
 
 Installs a signed Blob release. In a terminal, guides locker creation and app setup.
 
-  --version VERSION    Release to install (default: v0.1.0-rc.3)
+  --version VERSION    Release to install (default: v0.1.0)
   --prefix PATH        Install under PATH/bin (default: ~/.local)
   --client CLIENT      Connect an app; repeat for multiple apps
   --no-setup           Install only; do not create a locker or connect apps
@@ -178,7 +178,7 @@ connect_apps() {
   [ "$connection_failed" = no ] || fail 'Some apps could not be connected; the locker was kept.'
 }
 main() {
-  version=v0.1.0-rc.3
+  version=v0.1.0
   prefix=${HOME:?Cannot locate your home directory}/.local
   clients=
   setup=auto
