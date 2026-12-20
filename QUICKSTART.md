@@ -66,6 +66,34 @@ requires both the phrase and stored data. If no OS keyring is available, Blob
 asks for a passphrase; use `blob daemon start` to unlock after restarting.
 Keep both secrets out of agent prompts and repository files.
 
+### macOS startup
+
+On macOS the full daemon socket path must fit in 103 bytes, including
+`/run/lockerd.sock` for a custom `BLOB_HOME`. If setup rejects a long path,
+choose a shorter home. For an existing locker, use a short symlink to the
+same home and run `blob doctor`. Keep the original store and configuration.
+If an older setup failed after creating the locker, use `blob phrase show`
+privately once the daemon starts.
+
+To start a locker at login, run `blob daemon install` with the same
+`BLOB_HOME` you use for that locker. The default job keeps the name
+`com.blob.locker.plist`. Each custom home gets a separate file that records
+its absolute path. Use the exact `installed` path printed by the command.
+For the default locker, load it with
+
+```sh
+job="$HOME/Library/LaunchAgents/com.blob.locker.plist"
+launchctl bootstrap "gui/$UID" "$job"
+```
+
+For a custom locker, set `job` to its printed path instead. To update a loaded
+job, run `launchctl bootout "gui/$UID" "$job"` while clients are idle, rerun
+`blob daemon install` for that home and bootstrap the job again. To remove
+it, boot it out and move just its plist out of `~/Library/LaunchAgents`.
+Older custom installs used the default job name. Check whether you still need
+that job before removing it. A passphrase-protected locker still needs an
+interactive `blob daemon start` to unlock it.
+
 ### Connect more apps
 
 Run the commands for your clients, then restart them:
