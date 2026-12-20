@@ -5,6 +5,34 @@ use std::{
     path::{Component, Path},
 };
 
+#[cfg(windows)]
+pub mod windows;
+#[cfg(windows)]
+pub use windows::{private_dir, private_file};
+
+/// Windows flushes file contents before same-volume publication. Directory
+/// handles cannot be flushed by an unprivileged user. See spec/ACCEPTANCE.md.
+pub fn sync_directory(path: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    File::open(path)?.sync_all()?;
+    #[cfg(windows)]
+    let _ = path;
+    Ok(())
+}
+
+pub fn is_link(m: &std::fs::Metadata) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        m.file_attributes() & windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT
+            != 0
+    }
+    #[cfg(unix)]
+    {
+        m.file_type().is_symlink()
+    }
+}
+
 fn denied() -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, "Unsafe file path")
 }
@@ -45,10 +73,6 @@ pub fn private_dir(path: &Path) -> io::Result<()> {
     rustix::fs::fchmod(&dir, Mode::from_raw_mode(0o700))?;
     Ok(())
 }
-#[cfg(not(unix))]
-pub fn private_dir(path: &Path) -> io::Result<()> {
-    std::fs::create_dir_all(path)
-}
 
 #[cfg(unix)]
 pub fn private_file(path: &Path) -> io::Result<()> {
@@ -64,10 +88,6 @@ pub fn private_file(path: &Path) -> io::Result<()> {
     rustix::fs::fchmod(&file, Mode::from_raw_mode(0o600))?;
     Ok(())
 }
-#[cfg(not(unix))]
-pub fn private_file(_path: &Path) -> io::Result<()> {
-    Ok(())
-}
 
 /// Restrict a socket freshly bound inside an owner-only directory.
 /// Unlike regular files, socket paths cannot be opened for descriptor-based chmod.
@@ -81,7 +101,12 @@ pub fn private_socket(path: &Path) -> io::Result<()> {
 }
 
 pub struct Root {
+    #[cfg(unix)]
     dir: File,
+    #[cfg(windows)]
+    path: std::path::PathBuf,
+    #[cfg(windows)]
+    _pins: Vec<File>,
 }
 impl Root {
     #[cfg(unix)]
@@ -95,13 +120,6 @@ impl Root {
         Ok(Self {
             dir: File::from(dir),
         })
-    }
-    #[cfg(not(unix))]
-    pub fn open(_path: &Path) -> io::Result<Self> {
-        Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Confined file operations require Unix",
-        ))
     }
     #[cfg(unix)]
     fn parent(&self, path: &Path, create: bool) -> io::Result<(File, std::ffi::OsString)> {
@@ -145,10 +163,6 @@ impl Root {
         }
         Ok(file)
     }
-    #[cfg(not(unix))]
-    pub fn read(&self, _path: &Path) -> io::Result<File> {
-        Err(denied())
-    }
 
     #[cfg(unix)]
     pub fn write_new(&self, path: &Path, bytes: &[u8], create_parents: bool) -> io::Result<()> {
@@ -167,10 +181,6 @@ impl Root {
             let _ = rustix::fs::unlinkat(&dir, &name, AtFlags::empty());
         }
         result
-    }
-    #[cfg(not(unix))]
-    pub fn write_new(&self, _path: &Path, _bytes: &[u8], _create_parents: bool) -> io::Result<()> {
-        Err(denied())
     }
 }
 

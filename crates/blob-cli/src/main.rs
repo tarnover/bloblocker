@@ -585,10 +585,28 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
             }
             DaemonCommand::Stop => {
                 let token = blob_client::token()?;
-                blob_client::Client::connect(&token, false)
-                    .await?
-                    .call("admin.stop", json!({}))
-                    .await?
+                let mut client = blob_client::Client::connect(&token, false).await?;
+                let pid_file = blob_client::home()?.join("run/daemon.pid");
+                let pid = std::fs::read(&pid_file).map_err(|_| Error::internal())?;
+                let response = client.call("admin.stop", json!({})).await?;
+                drop(client);
+                // The RPC acknowledges the request before shutdown drains
+                // sessions and releases SQLite handles. Wait for that daemon.
+                tokio::time::timeout(std::time::Duration::from_secs(5), async {
+                    loop {
+                        match std::fs::read(&pid_file) {
+                            Ok(current) if current == pid => {
+                                tokio::time::sleep(std::time::Duration::from_millis(20)).await
+                            }
+                            Ok(_) => return Ok(()),
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+                            Err(_) => return Err(Error::internal()),
+                        }
+                    }
+                })
+                .await
+                .map_err(|_| Error::new("daemon_unavailable", "Daemon shutdown timed out"))??;
+                response
             }
             DaemonCommand::Status => {
                 let running = blob_client::Client::connect(&blob_client::token()?, false)
@@ -643,8 +661,9 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
                     options.mode(0o600);
                 }
                 let mut file = options
-                    .open(path)
+                    .open(&path)
                     .map_err(|_| Error::invalid("Cannot create checkpoint; choose a new file"))?;
+                blob_backend::private_file(&path).map_err(|_| Error::internal())?;
                 file.write_all(&bytes)
                     .and_then(|_| file.sync_all())
                     .map_err(|_| Error::internal())?;

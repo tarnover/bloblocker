@@ -3,16 +3,32 @@
 import json
 import os
 import pathlib
-import pty
+if os.name != "nt":
+    import pty, termios
 import select
 import subprocess
 import tempfile
-import termios
 import time
 
 
 def show_phrase(binary, env):
     """Use a real terminal for the explicit recovery confirmation; never log words."""
+    if os.name == "nt":
+        import re
+        from winpty import PtyProcess
+        process = PtyProcess.spawn([binary, "phrase", "show", "--json"], env=env, dimensions=(30, 512))
+        try:
+            process.write("show my phrase\r")
+            output = ""
+            while True:
+                try:
+                    output += process.read()
+                except EOFError:
+                    break
+            output = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output)
+            return json.JSONDecoder().raw_decode(output[output.index("{"):])[0]["phrase"]
+        finally:
+            process.close()
     master, slave = pty.openpty()
     process = None
     try:
@@ -44,7 +60,7 @@ def show_phrase(binary, env):
 
 def check_recovery_display(binary):
     with tempfile.TemporaryDirectory(prefix='blob-terminal-') as temp:
-        for columns in [24, 40, 80, None]:
+        for columns in ([None] if os.name == "nt" else [24, 40, 80, None]):
             env = {**os.environ, 'BLOB_HOME': str(pathlib.Path(temp) / str(columns)),
                    'BLOB_BINARY': binary}
             env.pop('BLOB_TOKEN', None)
@@ -59,7 +75,7 @@ def check_recovery_display(binary):
                 process = subprocess.Popen(
                     [binary, 'init', '--yes', '--insecure-file-key'], env=env,
                     stdout=slave if slave is not None else subprocess.PIPE,
-                    stderr=subprocess.PIPE, text=True,
+                    stderr=subprocess.PIPE, text=True, encoding="utf8",
                 )
                 if slave is not None:
                     # Drain while the child runs: macOS PTYs can fill before
@@ -109,7 +125,7 @@ def check_recovery_display(binary):
                         os.close(fd)
                 subprocess.run([binary, 'daemon', 'stop', '--json'], env=env,
                                capture_output=True, timeout=10)
-    print('PASS: recovery display at 24/40/80 columns and redirected output; words preserved')
+    print('PASS: recovery display and terminal confirmation preserve words')
 
 
 if __name__ == '__main__':

@@ -188,16 +188,28 @@ impl Local {
         validate(key)?;
         let mut p = self.root.clone();
         for segment in key.split('/') {
+            #[cfg(windows)]
+            blob_fs::windows::component(segment.as_ref())?;
             p.push(segment);
-            if let Ok(m) = std::fs::symlink_metadata(&p)
-                && m.file_type().is_symlink()
-            {
-                return Err(Error::Permission);
+            match std::fs::symlink_metadata(&p) {
+                Ok(m) => {
+                    if blob_fs::is_link(&m) {
+                        return Err(Error::Permission);
+                    }
+                    #[cfg(windows)]
+                    if std::fs::canonicalize(&p)?.file_name() != p.file_name() {
+                        return Err(Error::Permission);
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e.into()),
             }
         }
         Ok(p)
     }
     fn lock(&self, key: &str) -> Result<std::fs::File> {
+        #[cfg(windows)]
+        let key = key.to_uppercase();
         let p = self.root.join(".locks").join(etag(key.as_bytes()));
         let mut opts = std::fs::OpenOptions::new();
         opts.create(true).truncate(false).read(true).write(true);
@@ -206,7 +218,16 @@ impl Local {
             use std::os::unix::fs::OpenOptionsExt;
             opts.mode(0o600);
         }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            opts.custom_flags(0x00200000); // FILE_FLAG_OPEN_REPARSE_POINT
+        }
         let f = opts.open(p)?;
+        #[cfg(windows)]
+        if blob_fs::is_link(&f.metadata()?) {
+            return Err(Error::Permission);
+        }
         f.lock()?;
         Ok(f)
     }
@@ -256,8 +277,9 @@ impl Backend for Local {
     async fn put(&self, key: &str, data: Bytes, mode: PutMode) -> Result<ETag> {
         let key = key.to_owned();
         self.blocking(move |s| {
-            let p = s.path(&key)?;
+            validate(&key)?;
             let _lock = s.lock(&key)?;
+            let p = s.path(&key)?;
             let old = match std::fs::read(&p) {
                 Ok(b) => Some(etag(&b)),
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
@@ -271,7 +293,7 @@ impl Backend for Local {
             f.write_all(&data)?;
             f.as_file().sync_all()?;
             f.persist(&p).map_err(|e| Error::from(e.error))?;
-            std::fs::File::open(parent)?.sync_all()?;
+            blob_fs::sync_directory(parent)?;
             Ok(etag(&data))
         })
         .await
@@ -279,11 +301,12 @@ impl Backend for Local {
     async fn delete(&self, key: &str) -> Result<()> {
         let key = key.to_owned();
         self.blocking(move |s| {
-            let p = s.path(&key)?;
+            validate(&key)?;
             let _lock = s.lock(&key)?;
+            let p = s.path(&key)?;
             match std::fs::remove_file(&p) {
                 Ok(()) => {
-                    std::fs::File::open(p.parent().ok_or(Error::Other)?)?.sync_all()?;
+                    blob_fs::sync_directory(p.parent().ok_or(Error::Other)?)?;
                     Ok(())
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -302,7 +325,7 @@ impl Backend for Local {
                         continue;
                     }
                     let m = e.file_type()?;
-                    if m.is_symlink() {
+                    if blob_fs::is_link(&e.path().symlink_metadata()?) {
                         return Err(Error::Permission);
                     }
                     if m.is_dir() {

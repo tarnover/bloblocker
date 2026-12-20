@@ -82,15 +82,18 @@ impl Config {
 }
 pub fn private_write(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path.parent().ok_or_else(Error::internal)?;
-    blob_backend::private_dir(parent).map_err(|_| Error::internal())?;
+    // Client configs may be in an existing shared parent (even the home directory).
+    if !cfg!(windows) || !parent.exists() {
+        blob_backend::private_dir(parent).map_err(|_| Error::internal())?;
+    }
+    #[cfg(windows)]
+    let _pins = blob_fs::windows::pin(parent, false).map_err(|_| Error::internal())?;
     let mut f = tempfile::NamedTempFile::new_in(parent).map_err(|_| Error::internal())?;
     blob_backend::private_file(f.path()).map_err(|_| Error::internal())?;
     f.write_all(bytes).map_err(|_| Error::internal())?;
     f.as_file().sync_all().map_err(|_| Error::internal())?;
     f.persist(path).map_err(|_| Error::internal())?;
-    std::fs::File::open(parent)
-        .and_then(|dir| dir.sync_all())
-        .map_err(|_| Error::internal())?;
+    blob_fs::sync_directory(parent).map_err(|_| Error::internal())?;
     Ok(())
 }
 pub fn env_master() -> Result<Option<Secret>> {
@@ -109,6 +112,9 @@ pub fn env_master() -> Result<Option<Secret>> {
 }
 fn passphrase(confirm: bool) -> Result<zeroize::Zeroizing<String>> {
     if let Ok(p) = std::env::var("BLOB_PASSPHRASE") {
+        if p.is_empty() {
+            return Err(Error::invalid("Passphrase cannot be empty"));
+        }
         return Ok(zeroize::Zeroizing::new(p));
     }
     let p=zeroize::Zeroizing::new(rpassword::prompt_password("Locker passphrase: ").map_err(|_|Error::invalid("No keyring available. Run interactively to enter a passphrase, or use --insecure-file-key for tests."))?);
@@ -145,7 +151,9 @@ pub fn save_master(cfg: &mut Config, master: &[u8; 32], insecure: bool) -> Resul
         cfg.secret_mode = "insecure".into();
         return Ok(());
     }
-    if let Ok(entry) = blob_client::credential_entry(&cfg.locker_id) {
+    if !(cfg!(windows) && std::env::var_os("BLOB_PASSPHRASE").is_some())
+        && let Ok(entry) = blob_client::credential_entry(&cfg.locker_id)
+    {
         let encoded = zeroize::Zeroizing::new(B64.encode(master));
         if entry.set_password(&encoded).is_ok() {
             cfg.secret_mode = "keyring".into();
@@ -210,9 +218,7 @@ pub fn load_master(cfg: &Config) -> Result<Secret> {
 }
 
 pub fn sync_home() -> Result<()> {
-    std::fs::File::open(blob_client::home()?)
-        .and_then(|dir| dir.sync_all())
-        .map_err(|_| Error::internal())
+    blob_fs::sync_directory(&blob_client::home()?).map_err(|_| Error::internal())
 }
 
 /// Keep keyring-backed lockers' admin credentials out of ordinary files.

@@ -8,8 +8,13 @@ import re
 import shutil
 
 TARGETS = ('x86_64-unknown-linux-gnu', 'aarch64-unknown-linux-gnu',
-           'x86_64-apple-darwin', 'aarch64-apple-darwin')
+           'x86_64-apple-darwin', 'aarch64-apple-darwin', 'x86_64-pc-windows-msvc')
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def archive_name(target):
+    extension = 'zip' if target.endswith('-windows-msvc') else 'tar.gz'
+    return f'blob-{target}.{extension}'
 
 
 def digest(path):
@@ -24,7 +29,7 @@ def prepare(directory, version, commit, workflow_ref, run_url):
         raise ValueError('Expected a full source commit')
     expected = set()
     for target in TARGETS:
-        name = f'blob-{target}.tar.gz'
+        name = archive_name(target)
         archive = directory / name
         sidecar = directory / (name + '.sha256')
         if not archive.is_file() or not sidecar.is_file():

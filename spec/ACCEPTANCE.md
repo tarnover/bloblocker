@@ -3,6 +3,63 @@
 Record results in [verification](VERIFICATION.md). Test packaged binaries on each
 native platform; automated runs do not substitute for human trials.
 
+## Windows 11 x64
+
+Follow the [PowerShell installation guide](SIGNED-RELEASES.md#windows-11-x64).
+Use a dedicated local NTFS directory. UNC, device paths, alternate data
+streams and junction traversal are outside the supported storage boundary.
+For a source build run the following with Python 3.12, Git, MSVC and Node on PATH.
+
+```powershell
+$env:CARGO_BUILD_JOBS = '1'
+$env:PYTHONUTF8 = '1'
+cargo test --locked --workspace
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo build --locked --release -p blob-cli
+python scripts/package-windows.py
+$env:BLOB_BINARY = "$PWD\target\release\blob.exe"
+python -m pip install pywinpty==3.1.2 maturin pytest
+npm install -g @modelcontextprotocol/inspector@2.19.0
+python demo/windows.py
+python demo/e2e.py
+python demo/worktrees.py
+python demo/inspector.py
+maturin build --locked --out wheels
+python -m pip install (Get-ChildItem wheels/*.whl).FullName
+python -m pytest python/tests -q
+```
+
+The Windows fixture uses random locker IDs and removes its own credentials.
+For the interactive trial, install startup for a disposable default locker,
+sign out and in, check daemon status and resume the saved checkpoint.
+Verify access denial from another standard account. Stop the daemon,
+remove the Run entry and repeat the handoff after upgrading.
+
+### Local trial on 2026-12-19
+
+Windows 11 x64 build 26200.8875, AMD Ryzen AI 9 HX 370, local NTFS.
+Source `a8fcc82da568066f98245ae2fa3b58028c94af6e`, Rust 1.100.1 MSVC,
+release blob.exe SHA-256
+`2c18328b79489cb0ab53f821225717d792f4f2559d9bcc04a226f3f1f8efffae`.
+The locally packaged ZIP ran from a path with spaces and Unicode. Both
+local S3 servers passed native backend conformance and CLI/MCP acceptance.
+
+- 84 Rust tests passed, two ignored by default. Clippy passed. NTFS conformance,
+  four processes reaching 800, long names, case conflicts and held-open
+  replacement failure passed. A killed test daemon recovered a complete version.
+- Machine-local Credential Manager persistence, parallel starts, passphrase,
+  fresh recovery, two homes and a separate sandbox account denied access to
+  the pipe, admin token, database and audit log passed. A fragmented request
+  worked after a malformed client disconnected.
+- CLI, five MCP tools, pinned handoffs, conflicts, token revocation, canary scans,
+  Git worktrees, disposable client registrations, Inspector and both installed
+  Python 3.12 wheel tests passed. Windows terminal checks used ConPTY for phrase
+  confirmation and redirected output for the recovery box.
+- [Storage verification](../formal/conditional-write/VERIFY.md) records both
+  S3 servers and the negative controls. No power-loss simulation was performed.
+  The live desktop session was retained. Sign-out and back in on a clean host
+  and verification of a published signed Windows ZIP remain release checks.
+
 ## Native platform checks
 
 Verify the release using the [signing guide](SIGNED-RELEASES.md), then run from a checkout:

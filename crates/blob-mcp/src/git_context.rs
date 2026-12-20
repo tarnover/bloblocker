@@ -62,6 +62,8 @@ async fn discover(cwd: &Path) -> Option<Map<String, Value>> {
     .await?;
     let mut paths = paths.lines();
     let worktree = paths.next()?;
+    #[cfg(windows)]
+    let worktree = std::fs::canonicalize(worktree).ok()?;
     let common = paths.next()?;
     let (branch, commit, remote) = tokio::join!(
         git(cwd, &["symbolic-ref", "--quiet", "--short", "HEAD"]),

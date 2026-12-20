@@ -58,6 +58,15 @@ impl Engine {
             return Err(Error::integrity());
         }
         let mut db = self.db.lock().map_err(|_| Error::internal())?;
+        // An exact match linearizes at this WAL read, even if the auth
+        // connection holds the writer lock. Recheck every miss under IMMEDIATE.
+        if db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM revisions WHERE locker=? AND scope=? AND revision=? AND identity=?)",
+            params![self.locker_id, scope, revision as i64, identity],
+            |row| row.get::<_,bool>(0),
+        ).map_err(|_| Error::internal())? {
+            return Ok(());
+        }
         let tx = db
             .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
             .map_err(|_| Error::internal())?;

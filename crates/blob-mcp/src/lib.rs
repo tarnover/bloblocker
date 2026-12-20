@@ -450,6 +450,7 @@ mod tests {
         server.checkpoint_context(&mut default).await.unwrap();
         assert_eq!(default["context"]["cwd"], json!(server.roots[0]));
     }
+    #[cfg(unix)]
     #[test]
     fn symlink_escape() {
         let root = tempfile::tempdir().unwrap();

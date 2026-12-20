@@ -9,7 +9,41 @@ on:
 permissions:
   contents: read
 jobs:
+  windows-traces:
+    runs-on: windows-latest
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      GOMAXPROCS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.8'
+          cache: false
+      - run: python -m pip install awscli==1.46.3
+      - run: cargo build --locked --manifest-path formal/conditional-write/trace/Cargo.toml --bins
+      - run: target/debug/conditional-write-trace.exe traces/local
+      - run: go install github.com/minio/minio@v0.0.0-20260212201848-7aac2a2c5b7c
+      - run: python scripts/test-s3-retries.py --provider local --server-binary "$HOME/go/bin/minio.exe" --binary target/debug/s3_retry.exe --trace-dir traces/minio
+      - run: |
+          Invoke-WebRequest https://github.com/rustfs/rustfs/releases/download/1.0.7/rustfs-windows-x86_64-v1.0.7.zip -OutFile rustfs.zip
+          if ((Get-FileHash rustfs.zip).Hash -ne 'D8F58A799836D964BD16440A042028D870130288B7C0C0924471983027D8DCE8') { throw 'RustFS checksum mismatch' }
+          Expand-Archive rustfs.zip rustfs
+      - run: python scripts/test-s3-retries.py --provider local --rustfs --server-binary rustfs/rustfs.exe --binary target/debug/s3_retry.exe --trace-dir traces/rustfs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-traces
+          path: traces/*/*.log
+          if-no-files-found: error
   conditional-writes:
+    needs: windows-traces
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -49,6 +83,10 @@ jobs:
         run: |
           cargo run --locked --manifest-path formal/conditional-write/trace/Cargo.toml -- "$RUNNER_TEMP/conditional-write-traces"
           cargo run --locked --manifest-path formal/conditional-write/trace/Cargo.toml --bin catalogue_trace -- "$RUNNER_TEMP/catalogue-traces"
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-traces
+          path: ${{ runner.temp }}/conditional-write-traces/windows
       - uses: jaschadub/skill-formal-proofs@77319817c724926a0095628a7acad24f5d8ab27c # 0.5.14
         with:
           specs: >-
@@ -77,3 +115,10 @@ jobs:
           traces: >-
             formal/conditional-write/ConditionalWriteTrace.tla=${{ runner.temp }}/conditional-write-traces
             formal/conditional-write/CatalogueTrace.tla=${{ runner.temp }}/catalogue-traces
+      - uses: actions/checkout@v4
+        with:
+          repository: jaschadub/skill-formal-proofs
+          ref: 77319817c724926a0095628a7acad24f5d8ab27c
+          path: proof-tools
+          persist-credentials: false
+      - run: python3 scripts/check-damaged-traces.py proof-tools/skills/tla-check/trace.sh "$RUNNER_TEMP/conditional-write-traces/windows"

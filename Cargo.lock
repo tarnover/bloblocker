@@ -690,9 +690,11 @@ dependencies = [
  "blob-ipc",
  "dbus-secret-service-keyring-store",
  "directories",
+ "hex",
  "keyring-core",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "windows-native-keyring-store",
 ]
@@ -762,6 +764,8 @@ version = "0.1.0"
 dependencies = [
  "rustix",
  "tempfile",
+ "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

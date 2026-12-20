@@ -354,7 +354,9 @@ async fn append_only_gc_removes_only_abandoned_uploads() {
             .unwrap();
     }
     for key in [&payload, &abandoned, &first] {
-        std::fs::File::open(temp.path().join(key))
+        std::fs::File::options()
+            .write(true)
+            .open(temp.path().join(key))
             .unwrap()
             .set_times(std::fs::FileTimes::new().set_modified(std::time::UNIX_EPOCH))
             .unwrap();

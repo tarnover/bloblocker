@@ -399,6 +399,23 @@ async fn observations_tolerate_other_writers_to_the_shared_sqlite_database() {
     external
         .execute_batch("CREATE TABLE unrelated (value INTEGER); INSERT INTO unrelated VALUES (0);")
         .unwrap();
+    // A matching floor must remain readable while another connection
+    // reserves the WAL writer slot. An unnecessary BEGIN IMMEDIATE times out.
+    engine.stat(&reference, false).await.unwrap();
+    external
+        .execute_batch("BEGIN IMMEDIATE; UPDATE unrelated SET value = value + 1;")
+        .unwrap();
+    assert_eq!(
+        engine
+            .stat(&reference, false)
+            .await
+            .unwrap()
+            .1
+            .current
+            .version,
+        1
+    );
+    external.execute_batch("COMMIT").unwrap();
     let running = Arc::new(AtomicBool::new(true));
     let writing = running.clone();
     let writer = std::thread::spawn(move || {

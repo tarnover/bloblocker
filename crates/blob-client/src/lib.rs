@@ -23,6 +23,15 @@ pub fn credential_entry(locker_id: &str) -> keyring::Result<keyring::Entry> {
     if CREDENTIAL_STORE.is_err() {
         return Err(keyring::Error::NoDefaultStore);
     }
+    #[cfg(windows)]
+    {
+        keyring::Entry::new_with_modifiers(
+            "blob.locker",
+            locker_id,
+            &[("persistence", "Local")].into(),
+        )
+    }
+    #[cfg(not(windows))]
     keyring::Entry::new("blob.locker", locker_id)
 }
 pub fn home() -> Result<PathBuf> {
@@ -33,6 +42,25 @@ pub fn home() -> Result<PathBuf> {
         .map(|d| d.home_dir().join(".blob"))
         .ok_or_else(|| Error::invalid("Cannot locate home directory; set BLOB_HOME"))
 }
+#[cfg(windows)]
+pub fn socket() -> Result<PathBuf> {
+    use sha2::{Digest, Sha256};
+    use std::os::windows::ffi::OsStrExt;
+    let sid = blob_fs::windows::user_sid().map_err(|_| Error::internal())?;
+    let path = std::fs::canonicalize(home()?)
+        .map_err(|_| Error::new("daemon_unavailable", "Cannot locate locker"))?;
+    let mut hash = Sha256::new();
+    hash.update(sid);
+    hash.update([0]);
+    hash.update(
+        path.as_os_str()
+            .encode_wide()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<_>>(),
+    );
+    Ok(format!(r"\\.\pipe\blob-lockerd-{}", hex::encode(hash.finalize())).into())
+}
+#[cfg(unix)]
 pub fn socket() -> Result<PathBuf> {
     if std::env::var_os("BLOB_HOME").is_none()
         && let Some(r) = std::env::var_os("XDG_RUNTIME_DIR")
@@ -91,12 +119,16 @@ async fn open_stream(path: &std::path::Path) -> std::io::Result<LocalStream> {
     LocalStream::connect(path).await
 }
 #[cfg(windows)]
-async fn open_stream(_path: &std::path::Path) -> std::io::Result<LocalStream> {
-    use std::hash::{Hash, Hasher};
-    let mut hash = std::collections::hash_map::DefaultHasher::new();
-    home().map_err(std::io::Error::other)?.hash(&mut hash);
-    tokio::net::windows::named_pipe::ClientOptions::new()
-        .open(format!(r"\\.\pipe\lockerd-{:016x}", hash.finish()))
+async fn open_stream(path: &std::path::Path) -> std::io::Result<LocalStream> {
+    for attempt in 0..=20 {
+        match tokio::net::windows::named_pipe::ClientOptions::new().open(path) {
+            Err(e) if e.raw_os_error() == Some(231) && attempt < 20 => {
+                tokio::time::sleep(std::time::Duration::from_millis(25)).await
+            }
+            result => return result,
+        }
+    }
+    unreachable!()
 }
 pub struct Client {
     stream: BufReader<LocalStream>,
@@ -111,11 +143,22 @@ impl Client {
                 .or_else(|| {
                     std::env::current_exe()
                         .ok()
-                        .filter(|path| path.file_name().is_some_and(|name| name == "blob"))
+                        .filter(|path| {
+                            path.file_name().is_some_and(|name| {
+                                name.eq_ignore_ascii_case(if cfg!(windows) {
+                                    "blob.exe"
+                                } else {
+                                    "blob"
+                                })
+                            })
+                        })
                         .map(|path| path.into_os_string())
                 })
                 .unwrap_or_else(|| "blob".into());
-            let _ = std::process::Command::new(binary)
+            let mut command = std::process::Command::new(binary);
+            #[cfg(windows)]
+            blob_fs::windows::detach(&mut command);
+            let _ = command
                 .args(["daemon", "run"])
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
@@ -135,6 +178,9 @@ impl Client {
                 "Daemon unavailable; run blob daemon start",
             )
         })?;
+        #[cfg(windows)]
+        blob_fs::windows::verify_pipe(&stream)
+            .map_err(|_| Error::new("forbidden", "Cannot verify daemon owner"))?;
         #[cfg(unix)]
         if stream
             .peer_cred()

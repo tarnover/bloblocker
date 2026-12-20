@@ -80,6 +80,8 @@ jobs:
             target: x86_64-apple-darwin
           - os: macos-latest
             target: aarch64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     env:
       RELEASE_TARGET: ${{ matrix.target }}
@@ -99,9 +101,19 @@ jobs:
           cargo zigbuild --release -p blob-cli --locked --target "$RELEASE_TARGET.2.28"
       - if: runner.os != 'Linux'
         run: cargo build --release -p blob-cli --locked
-      - run: bash scripts/package.sh "$RELEASE_TARGET"
-      - run: sh scripts/install.sh "dist/blob-$RELEASE_TARGET.tar.gz" "$RUNNER_TEMP/blob-install"
-      - run: python3 demo/e2e.py
+      - if: runner.os == 'Windows'
+        run: |
+          python scripts/package-windows.py
+          Expand-Archive dist/blob-x86_64-pc-windows-msvc.zip "$env:RUNNER_TEMP/blob-install"
+          python -m pip install pywinpty==3.1.2
+          $env:BLOB_BINARY = "$env:RUNNER_TEMP/blob-install/blob.exe"
+          python -X utf8 demo/e2e.py
+      - if: runner.os != 'Windows'
+        run: bash scripts/package.sh "$RELEASE_TARGET"
+      - if: runner.os != 'Windows'
+        run: sh scripts/install.sh "dist/blob-$RELEASE_TARGET.tar.gz" "$RUNNER_TEMP/blob-install"
+      - if: runner.os != 'Windows'
+        run: python3 demo/e2e.py
         env:
           BLOB_BINARY: ${{ runner.temp }}/blob-install/bin/blob
       - if: matrix.target == 'x86_64-unknown-linux-gnu'
@@ -266,7 +278,7 @@ jobs:
             --certificate-identity "https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/$GITHUB_REF_NAME" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com dist/SHA256SUMS
           (cd dist && sha256sum --check SHA256SUMS)
-          for artifact in dist/*.tar.gz dist/*.whl; do
+          for artifact in dist/*.tar.gz dist/*.zip dist/*.whl; do
             sh scripts/verify-release.sh "$GITHUB_REF_NAME" "$artifact"
           done
       - name: Create draft release

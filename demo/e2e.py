@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Real CLI + daemon + stdio MCP acceptance checks; no cloud models needed."""
-import base64,hashlib,json,os,pathlib,re,subprocess,tempfile,time,select,tomllib
+import base64,hashlib,json,os,pathlib,re,subprocess,tempfile,time,queue,threading,tomllib
 from terminal import check_recovery_display
 BINARY=str(pathlib.Path(os.environ.get('BLOB_BINARY','target/debug/blob')).resolve())
 def assert_no_plaintext(data,needles,label):
@@ -15,6 +15,12 @@ def assert_no_plaintext(data,needles,label):
 class MCP:
  def __init__(self,env,cwd,token,timeout=20):
   self.p=subprocess.Popen([BINARY,'mcp'],env={**env,'BLOB_TOKEN':token},cwd=cwd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1);self.i=0;self.timeout=timeout
+  self.lines=queue.Queue()
+  def drain():
+   try:
+    for line in self.p.stdout:self.lines.put(line)
+   finally:self.lines.put(None)
+  threading.Thread(target=drain,daemon=True).start()
   reply=self.call('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'acceptance-client','version':'1'}})
   assert 'result' in reply,reply
   self.notify('notifications/initialized',{})
@@ -22,9 +28,8 @@ class MCP:
  def call(self,method,params):
   self.i+=1;self.p.stdin.write(json.dumps({'jsonrpc':'2.0','id':self.i,'method':method,'params':params})+'\n');self.p.stdin.flush()
   while True:
-   ready,_,_=select.select([self.p.stdout],[],[],self.timeout)
-   if not ready:raise AssertionError('MCP timed out: '+method)
-   line=self.p.stdout.readline()
+   try:line=self.lines.get(timeout=self.timeout)
+   except queue.Empty:raise AssertionError('MCP timed out: '+method) from None
    if not line:raise AssertionError('MCP exited: '+self.p.stderr.read())
    value=json.loads(line)
    if value.get('id')==self.i:return value
@@ -51,7 +56,7 @@ def main():
   def cli(*args,input=None,code=0,custom_env=None):
    p=subprocess.run([BINARY,*args,'--json'],env=custom_env or env,input=input,text=True,capture_output=True,timeout=40)
    logs.append(p.stderr.encode())
-   assert p.returncode==code,(args,p.returncode,p.stdout,p.stderr)
+   assert p.returncode==code,(args[:2],p.returncode,p.stderr)
    return json.loads(p.stdout)
   clients=[];homes=[env]
   try:
@@ -76,6 +81,10 @@ def main():
    claude.tool('blob_put',{'namespace':'projects/sample-app','name':'auth-findings.md','content':'stale','if_version':0},error='conflict')
    ck={'task':'auth-review','status':'in_progress','summary':'CANARY-7f3a Authentication reviewed.','next_action':'Review authorization.','completed':['Review authentication'],'remaining':['Review authorization','Write report'],'artifacts':[{'uri':first['uri'],'description':'Findings'}]}
    claude.tool('blob_checkpoint',ck)
+   logs.extend(c.close() for c in clients);clients=[]
+   cli('daemon','stop')
+   cli('daemon','start')
+   claude=MCP(env,cwd,a);codex=MCP(env,cwd,b);clients=[claude,codex]
    resumed=codex.tool('blob_resume',{'task':'auth-review'});assert resumed['checkpoint']['written_by']=='claude-code' and resumed['artifacts'][0]['exists']
    report=codex.tool('blob_put',{'namespace':'projects/sample-app','name':'final-report.md','content':'# Final report\n3. Missing authorization on user records.\n'})
    ck.update(status='done',summary='Authentication and authorization reviewed.',next_action='Apply fixes.',artifacts=[{'uri':first['uri']},{'uri':report['uri']}])
@@ -147,7 +156,10 @@ def main():
    binary=codex.tool('blob_put',{'namespace':'artifacts','name':'binary','source':str(source)})
    codex.tool('blob_get',{'uri':binary['uri']},error='invalid_argument')
    saved=codex.tool('blob_get',{'uri':binary['uri'],'save_to':str(cwd/'saved')});assert (cwd/'saved').read_bytes()==source.read_bytes();assert 'content' not in saved
-   outside=root/'outside';outside.mkdir();(outside/'secret').write_text('secret');(cwd/'escape').symlink_to(outside,target_is_directory=True)
+   outside=root/'outside';outside.mkdir();(outside/'secret').write_text('secret')
+   if os.name=='nt':
+    subprocess.run(['powershell.exe','-NoProfile','-Command','New-Item -ItemType Junction -Path $env:LINK -Target $env:DEST -ErrorAction Stop'],env={**env,'LINK':str(cwd/'escape'),'DEST':str(outside)},check=True,stdout=subprocess.DEVNULL)
+   else:(cwd/'escape').symlink_to(outside,target_is_directory=True)
    codex.tool('blob_put',{'namespace':'artifacts','name':'escape','source':str(cwd/'escape/secret')},error='forbidden')
    codex.tool('blob_get',{'uri':first['uri'],'save_to':str(cwd/'escape/new')},error='forbidden');assert not (outside/'new').exists()
    md=cwd/'markdown';md.mkdir();original=b'---\ntags: [one, two]\ntitle: Lossless\n---\n# Notes\n\nUnicode: caf\xc3\xa9 \xf0\x9f\xa7\xa0\n';(md/'notes.md').write_bytes(original)
@@ -182,7 +194,8 @@ def main():
    assert cli('connect','claude-code','--config-file',str(claude_config),'--skill','--skill-dir',str(root/'claude-skills'))['skill']['installed']
    cli('connect','cursor','--skill','--skill-dir',str(skills),code=2)
    isolated={**env,'HOME':str(root/'agent-home'),'CODEX_HOME':str(root/'agent-config')}
-   default_skill=cli('connect','codex','--skill',custom_env=isolated)
+   extra=['--skill-dir',str(root/'agent-home/.agents/skills')] if os.name=='nt' else []
+   default_skill=cli('connect','codex','--skill',*extra,custom_env=isolated)
    assert pathlib.Path(default_skill['skill']['path'])==root/'agent-home/.agents/skills/blob/SKILL.md'
    assert 'unchanged-model' in config.read_text() and '[mcp_servers.blob]' in config.read_text()
    cursor=root/'cursor.json';cursor.write_text('{"other": 17, "mcpServers": {"existing": {"command": "keep"}}}')
@@ -206,12 +219,15 @@ def main():
    proc=subprocess.run([BINARY,'mcp'],input=json.dumps({'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'bad','version':'1'}}})+'\n',env={**env,'BLOB_TOKEN':a},cwd=cwd,capture_output=True,text=True,timeout=10)
    assert 'forbidden' in proc.stdout+proc.stderr
    if s3:
-    sync=subprocess.run(['aws','--endpoint-url',os.environ['AWS_ENDPOINT_URL'],'s3','sync',f's3://{s3}/{s3_prefix}',str(home/'store')],env=env,capture_output=True,timeout=30);assert sync.returncode==0,sync.stderr
+    import sys,shutil
+    aws=shutil.which('aws') or 'aws'
+    command=[sys.executable,str(pathlib.Path(aws).with_suffix(''))] if aws.lower().endswith('.cmd') else [aws]
+    sync=subprocess.run([*command,'--endpoint-url',os.environ['AWS_ENDPOINT_URL'],'s3','sync',f's3://{s3}/{s3_prefix}',str(home/'store')],env=env,capture_output=True,timeout=30);assert sync.returncode==0,sync.stderr
    needles=[b'CANARY-7f3a',b'auth-findings.md',b'projects/sample-app']
    for path in (home/'store').rglob('*'):
     if path.is_file():
      assert_no_plaintext(path.read_bytes(),needles,str(path))
-   version_file=next(p for p in (home/'store/ns').rglob('*') if p.is_file() and '/o/' in str(p));assert cli('inspect',str(version_file))['kind']==1
+   version_file=next(p for p in (home/'store/ns').rglob('*') if p.is_file() and '/o/' in p.as_posix());assert cli('inspect',str(version_file))['kind']==1
    logs.extend(c.close() for c in clients);clients=[]
    logs.extend([(home/'audit.log').read_bytes(),proc.stderr.encode()])
    for log in logs:assert_no_plaintext(log,[*needles,a.encode(),b.encode()],'log output')

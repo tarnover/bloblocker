@@ -47,6 +47,44 @@ schedules. Policy changes remain outside the model.
 It does not prove queue fairness or performance. Rust tests cover cancellation,
 independent namespace/read progress, fresh snapshots and cross-engine conflicts.
 
+## Windows mapping and verification
+
+On local NTFS, acquiring the per-key file lock waits without changing model
+state. Case aliases share a lock and mismatched existing names are rejected.
+A read under that lock supplies the current ETag for `condition`. A stale
+version is `Reject` or `Conflict`. The single same-directory replacement
+while holding the lock is `Commit`. A failed open, flush or denied replacement
+can stop before commit. An interrupted caller after publication can miss the
+reply. Deletion holds the same lock through `GcDelete`. No new storage retry
+or externally visible intermediate version was introduced. Pipe connection
+retries precede dispatch. The Windows file flush covers bytes before rename.
+Directory metadata durability on power loss is outside this claim.
+
+Windows 11 x64 26200.8875, AMD Ryzen AI 9 HX 370, NTFS, Rust 1.100.1 MSVC,
+source `a8fcc82da568066f98245ae2fa3b58028c94af6e`, release blob.exe SHA-256
+`2c18328b79489cb0ab53f821225717d792f4f2559d9bcc04a226f3f1f8efffae`.
+The trace binaries were separate locked debug builds. All four configurations
+matched the state counts below. All 17 model fault probes fired. In a disposable
+copy, both real-code faults failed the corresponding regression tests and
+both passed after restoration. Local (8), MinIO (8), RustFS 1.0.7 (8) and
+catalogue (3) harness runs exited successfully. All logs replayed with TLC
+1.7.4 and formal-proofs 0.5.14, using a native Windows temp path for the Java
+library option. Removing Upload, Retry (both servers) or HeadUpload caused
+the expected rejection. The source hash was reviewed against the lock,
+comparison and publication changes. See [native checks](../../spec/ACCEPTANCE.md).
+
+### Unchanged SQLite observations
+
+In `a8fcc82`, an exact authenticated revision and identity match, or an
+unchanged legacy version, can complete at a single WAL read. This is
+`ObservationAccept` with an unchanged floor. Every miss still acquires an
+immediate transaction and checks again before changing the floor. A new
+test holds the authentication database writer slot while reading a known
+version. It timed out with the old implementation and passed after the
+change. All four bounded models, 17 fault probes and both patched and
+restored Rust regressions were rerun. All 27 regenerated traces matched the
+replayed logs byte for byte. This change adds no new publication or retry.
+
 ## Bounds and results
 
 | Configuration | Bounds | States / depth |
@@ -93,7 +131,10 @@ For actual S3 SDK retries, use `scripts/test-s3-retries.py --provider local` wit
 and CLI/MCP acceptance against RustFS or MinIO. Cloud provider claims require
 rerunning the same suite with `--provider aws --profile PROFILE` or `--provider r2`
 with explicitly selected credentials; those runners create and delete a fresh
-bucket. Current local checks passed on RustFS 1.0.7; earlier AWS/R2 retry results
+bucket. For Windows use the same runner with the native server executable and add
+`--rustfs` for RustFS. Add `--local-acceptance` with `BLOB_BINARY` set to also
+run backend conformance and the CLI/MCP suite against the temporary bucket.
+Current local checks passed on RustFS 1.0.7; earlier AWS/R2 retry results
 cover the unchanged transport, not a new live catalogue deployment.
 
 | Spec | Config / input | Expected |
@@ -166,14 +207,15 @@ the prior redundant retries; 32 local updates now publish without CAS conflicts.
 
 ```text
 covered:
-  - crates/blob-core/src/catalogue.rs 231f390ba985
+  - crates/blob-core/src/catalogue.rs 2d04d7e0f577
     > fn next_revision(
     > fn observe_revision(
     > async fn commit_catalogue(
     > async fn write_catalogue(
     > async fn gc_catalogues(
     > Ok(serde_json::json!({"tombstoned":tombstoned,"pruned":pruned}))
-  - crates/blob-core/src/lib.rs 16672e2dfc7b
+  - crates/blob-core/src/lib.rs edf6d92ffd69
+    > fn observed(&self,
     > fn namespace_writer(&self,
     > fn observation(&self,
     > async fn read_head(&self,
@@ -185,7 +227,7 @@ covered:
   - crates/blob-backend/src/lib.rs 829d14dbaf6d
     > fn condition(mode:
     > fn page(mut entries:
-  - crates/blob-backend/src/lib.rs 49ae195f1d94
+  - crates/blob-backend/src/lib.rs a5c00d860386
     > fn lock(&self,
     > impl Backend for Local
     > async fn put(&self,
