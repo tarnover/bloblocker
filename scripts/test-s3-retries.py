@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -27,7 +28,7 @@ def run(args, env, endpoint):
     env["BLOB_TEST_S3_BUCKET"] = bucket
 
     def aws(*parts):
-        command = [args.aws_cli, "--output", "json", "--cli-connect-timeout", "2",
+        command = [*args.aws_cli, "--output", "json", "--cli-connect-timeout", "2",
                    "--cli-read-timeout", "30"]
         if endpoint:
             command += ["--endpoint-url", endpoint]
@@ -66,13 +67,17 @@ def run(args, env, endpoint):
                 "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true")
         subprocess.run([str(args.binary), str(args.trace_dir.resolve())], env=env,
                        check=True, timeout=300)
+        if args.local_acceptance:
+            subprocess.run(["cargo", "test", "-p", "blob-backend", "--locked", "tests::s3", "--", "--ignored"],
+                           env=env, check=True, timeout=1200)
+            subprocess.run([sys.executable, "demo/e2e.py"], env=env, check=True, timeout=300)
     finally:
         if created:
             while True:
                 objects = aws("list-objects-v2", "--bucket", bucket).get("Contents", [])
                 if not objects:
                     break
-                payload = {"Objects": [{"Key": item["Key"]} for item in objects], "Quiet": True}
+                payload = {"Objects": [{"Key": item["Key"]} for item in objects[:100]], "Quiet": True}
                 result = aws("delete-objects", "--bucket", bucket, "--delete", json.dumps(payload))
                 if result.get("Errors"):
                     raise RuntimeError("Disposable bucket cleanup reported object deletion errors")
@@ -95,13 +100,22 @@ def main():
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--trace-dir", type=Path, required=True)
     parser.add_argument("--server-binary", type=Path, help="MinIO executable; required for local")
+    parser.add_argument("--rustfs", action="store_true", help="Use RustFS for the local server")
+    parser.add_argument("--local-acceptance", action="store_true",
+                        help="Also run backend conformance and CLI/MCP against this local server")
     args = parser.parse_args()
+    if args.provider != "local" and (args.local_acceptance or args.rustfs):
+        parser.error("Local server options require --provider local")
     if args.profile is not None and not args.profile:
         parser.error("profile must not be empty")
     executable = shutil.which(args.aws_cli)
     if not executable:
         parser.error("AWS CLI executable was not found")
-    args.aws_cli = executable
+    args.aws_cli = [executable]
+    # pip installs a .cmd shim on Windows. Pass JSON directly to Python
+    # instead of letting cmd.exe reinterpret cleanup arguments.
+    if os.name == "nt" and executable.lower().endswith(".cmd"):
+        args.aws_cli = [sys.executable, str(Path(executable).with_suffix(""))]
     args.binary = args.binary.resolve(strict=True)
     args.trace_dir.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -134,11 +148,23 @@ def main():
                                 "MINIO_ROOT_PASSWORD": env["AWS_SECRET_ACCESS_KEY"],
                                 "MINIO_BROWSER": "off", "GOMAXPROCS": "1", "GOMEMLIMIT": "256MiB"}
             log = stack.enter_context((scratch / "server.log").open("w"))
-            process = subprocess.Popen([str(args.server_binary.resolve(strict=True)), "server",
-                                        str(scratch / "store"), "--address", f"127.0.0.1:{port}",
-                                        "--console-address", "127.0.0.1:0"],
-                                       env=server_env, stdout=log, stderr=subprocess.STDOUT)
+            binary = str(args.server_binary.resolve(strict=True))
+            address = f"127.0.0.1:{port}"
+            if args.rustfs:
+                server_env.update(RUSTFS_ACCESS_KEY=env["AWS_ACCESS_KEY_ID"],
+                                  RUSTFS_SECRET_KEY=env["AWS_SECRET_ACCESS_KEY"],
+                                  RUSTFS_CONSOLE_ENABLE="false", RUSTFS_ADDRESS=address)
+                (scratch / "store").mkdir()
+                command = [binary, "server", "store"]
+            else:
+                command = [binary, "server", str(scratch / "store"), "--address", address,
+                           "--console-address", "127.0.0.1:0"]
+            process = subprocess.Popen(command, cwd=scratch, env=server_env,
+                                       stdout=log, stderr=subprocess.STDOUT)
             stack.callback(stop_server, process)
+            time.sleep(0.5)
+            if process.poll() is not None:
+                raise RuntimeError(f"Local server exited during startup ({process.returncode})")
         if endpoint:
             env["AWS_ENDPOINT_URL"] = endpoint
         else:

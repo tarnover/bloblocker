@@ -39,12 +39,12 @@ jobs:
         run: python3 scripts/build-site.py --repository-url "$REPOSITORY_URL" --site-url "${SITE_URL/#http:/https:}"
       - name: Check links and assets
         run: python3 scripts/check-site.py dist/site
-      # The Pages upload action excludes dot-directories; include security.txt explicitly.
+      # The Pages upload action excludes dot-directories; include .well-known files explicitly.
       - name: Package website
         working-directory: dist/site
         run: |
           tar --dereference --hard-dereference -cf "$RUNNER_TEMP/artifact.tar" --exclude=".[^/]*" .
-          tar --dereference --hard-dereference --no-recursion -rf "$RUNNER_TEMP/artifact.tar" ./.well-known ./.well-known/security.txt
+          tar --dereference --hard-dereference --no-recursion -rf "$RUNNER_TEMP/artifact.tar" ./.well-known ./.well-known/security.txt ./.well-known/schemapin.json
       - uses: actions/upload-artifact@v4
         with:
           name: github-pages

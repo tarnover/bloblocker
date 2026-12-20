@@ -24,6 +24,8 @@ dbus-secret-service-keyring-store = { version = "=1.1.0", features = ["crypto-ru
 apple-native-keyring-store = { version = "=1.0.3", features = ["keychain"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+sha2.workspace = true
+hex.workspace = true
 windows-native-keyring-store = "=1.1.0"
 
 [package.metadata.dist]

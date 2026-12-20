@@ -6,6 +6,10 @@ The macOS/Linux client connects apps through MCP. Content is encrypted locally
 and stored in a local folder or S3-compatible storage. Agents explicitly save
 and retrieve state; Blob does not collect conversations automatically.
 
+Supported agents include Claude Desktop, Claude Code, Codex, OpenCode, Cursor
+and Symbiont. Symbiont uses manual MCP setup with SchemaPin verification;
+see the quickstart for source build instructions.
+
 ## Getting started
 
 - [Quickstart](https://raw.githubusercontent.com/tarnover/bloblocker/main/QUICKSTART.md): Install, connect apps, save a first note and read it in another session.

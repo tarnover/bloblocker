@@ -10,8 +10,14 @@ pub(crate) fn backup(p: &Path) -> Result<Option<PathBuf>> {
         .map_err(|_| Error::internal())?
         .as_nanos();
     let path = PathBuf::from(format!("{}.blob-backup-{stamp}", p.display()));
-    std::fs::copy(p, &path).map_err(|_| Error::invalid("Cannot back up client config"))?;
+    let mut source =
+        std::fs::File::open(p).map_err(|_| Error::invalid("Cannot read client config"))?;
+    let mut backup = std::fs::File::create_new(&path)
+        .map_err(|_| Error::invalid("Cannot back up client config"))?;
     blob_backend::private_file(&path).map_err(|_| Error::internal())?;
+    std::io::copy(&mut source, &mut backup)
+        .and_then(|_| backup.sync_all())
+        .map_err(|_| Error::invalid("Cannot back up client config"))?;
     Ok(Some(path))
 }
 pub async fn connect(
@@ -136,7 +142,12 @@ pub async fn connect(
                 .join("config.toml"),
             "cursor" => user_home.join(".cursor/mcp.json"),
             "claude-desktop" => {
-                if cfg!(target_os = "macos") {
+                if cfg!(windows) {
+                    directories::BaseDirs::new()
+                        .ok_or_else(Error::internal)?
+                        .config_dir()
+                        .join("Claude/claude_desktop_config.json")
+                } else if cfg!(target_os = "macos") {
                     user_home.join("Library/Application Support/Claude/claude_desktop_config.json")
                 } else {
                     std::env::var_os("XDG_CONFIG_HOME")
@@ -195,6 +206,7 @@ pub async fn connect(
     lockerd::config::private_write(&path, updated.as_bytes())?;
     Ok(json!({"client":client,"configured":true,"changed":true,"path":path,"backup":bak}))
 }
+#[cfg(unix)]
 fn plist_path(path: &Path) -> Result<String> {
     let text = path
         .to_str()
@@ -213,6 +225,7 @@ fn plist_path(path: &Path) -> Result<String> {
         .replace('\r', "&#13;"))
 }
 
+#[cfg(unix)]
 fn launch_agent(user_home: &Path, executable: &Path) -> Result<(PathBuf, String)> {
     blob_client::socket()?;
     let home = blob_client::home()?;
@@ -242,6 +255,41 @@ fn launch_agent(user_home: &Path, executable: &Path) -> Result<(PathBuf, String)
     Ok((path, content))
 }
 
+#[cfg(windows)]
+pub fn install_daemon() -> Result<Value> {
+    if std::env::var_os("BLOB_HOME").is_some() {
+        return Err(Error::invalid(
+            "Sign-in startup uses the default locker. Unset BLOB_HOME first.",
+        ));
+    }
+    let binary = std::env::current_exe().map_err(|_| Error::internal())?;
+    let command = format!("\"{}\" daemon run", binary.display());
+    if command.encode_utf16().count() > 260 {
+        return Err(Error::invalid("Sign-in command exceeds 260 characters"));
+    }
+    let reg = PathBuf::from(std::env::var_os("SystemRoot").ok_or_else(Error::internal)?)
+        .join("System32/reg.exe");
+    let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let result = std::process::Command::new(reg)
+        .args([
+            "add",
+            key,
+            "/v",
+            "BlobLocker",
+            "/t",
+            "REG_SZ",
+            "/d",
+            &command,
+            "/f",
+        ])
+        .output()
+        .map_err(|_| Error::internal())?;
+    if !result.status.success() {
+        return Err(Error::invalid("Could not register sign-in startup"));
+    }
+    Ok(json!({"installed":key,"value":"BlobLocker"}))
+}
+#[cfg(unix)]
 pub fn install_daemon() -> Result<Value> {
     let base = directories::BaseDirs::new().ok_or_else(Error::internal)?;
     let executable = std::env::current_exe().map_err(|_| Error::internal())?;

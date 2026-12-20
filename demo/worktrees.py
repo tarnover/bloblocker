@@ -13,7 +13,7 @@ from e2e import BINARY, MCP
 
 def main():
     # Canonical macOS TMPDIR paths can exceed the Unix socket path limit.
-    with tempfile.TemporaryDirectory(prefix="blob-wt-", dir="/tmp") as directory:
+    with tempfile.TemporaryDirectory(prefix="blob-wt-", dir=None if os.name=="nt" else "/tmp") as directory:
         root = Path(directory).resolve()
         env = {**os.environ, "BLOB_HOME": str(root / "locker"), "BLOB_BINARY": BINARY}
         for key in ("BLOB_TOKEN", "BLOB_MASTER_SECRET", "BLOB_PASSPHRASE"):
@@ -62,7 +62,15 @@ def main():
                             custom_env={**env, "BLOB_HOME": "locker"})
             assert Path(connected["backup"]).read_text() == original
             assert "// Preserve my settings" in config.read_text()
-            assert (config.stat().st_mode & 0o777) == 0o600
+            if os.name == "nt":
+                subprocess.run(["powershell.exe", "-NoProfile", "-Command",
+                    "$acl=[IO.File]::GetAccessControl($env:TEST_CONFIG); "
+                    "$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User; "
+                    "if (!$acl.AreAccessRulesProtected -or $acl.Access.Count -ne 1 -or "
+                    "$acl.Access[0].IdentityReference.Translate([Security.Principal.SecurityIdentifier]) -ne $sid) {exit 1}"],
+                    env={**env, "TEST_CONFIG": str(config)}, check=True)
+            else:
+                assert (config.stat().st_mode & 0o777) == 0o600
             assert Path(connected["skill"]["path"]).read_bytes() == (Path(__file__).resolve().parent.parent / "skills/blob/SKILL.md").read_bytes()
             before = config.read_bytes()
             repeated = cli("connect", "opencode", "--config-file", str(config))
@@ -113,7 +121,7 @@ def main():
                 assert context["repo"] == "https://example.invalid/team/app.git"
                 assert context["branch"] == git(path, "branch", "--show-current")
                 assert context["commit"] == git(path, "rev-parse", "HEAD")
-                assert context["worktree"] == context["cwd"] == str(path)
+                assert Path(context["worktree"]).samefile(path) and Path(context["cwd"]).samefile(path)
                 assert context["session"] == f"worker-{index}"
 
             # Reusing a loaded checkpoint must refresh its commit without restarting MCP.

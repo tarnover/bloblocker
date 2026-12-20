@@ -960,6 +960,18 @@ impl Engine {
     }
     fn observed(&self, ns: &[u8; 16], obj: &[u8; 10], version: u64) -> Result<()> {
         let mut db = self.db.lock().map_err(|_| Error::internal())?;
+        // Re-reading an unchanged head requires no write lock. An absent,
+        // older or newer floor still takes the transactional path below.
+        if db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM seen WHERE locker=? AND ns=? AND obj=? AND version=?)",
+                params![self.locker_id, ns, obj, version as i64],
+                |row| row.get::<_, bool>(0),
+            )
+            .map_err(|_| Error::internal())?
+        {
+            return Ok(());
+        }
         // Authentication uses a second connection to this SQLite file. Reserve
         // the write transaction before reading the floor so a concurrent token
         // update cannot invalidate a deferred read snapshot before its write.

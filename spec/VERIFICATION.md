@@ -1,5 +1,13 @@
 # Verification
 
+## Windows 11 x64
+
+The [local acceptance record](ACCEPTANCE.md#local-trial-on-2026-12-19)
+covers the release executable built from `a8fcc82`, native IPC, NTFS,
+Credential Manager, MCP and the installed wheel. The
+[conditional-write record](../formal/conditional-write/VERIFY.md#windows-mapping-and-verification)
+includes the Windows trace replays and remaining assumptions.
+
 ## Catalogue format (source build)
 
 The implementation in `a49c6e8` and backup recovery fix in `f7f9bcd` passed

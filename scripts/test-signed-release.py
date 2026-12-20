@@ -25,7 +25,7 @@ class ManifestTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         for target in manifest.TARGETS:
-            archive = self.root / f'blob-{target}.tar.gz'
+            archive = self.root / manifest.archive_name(target)
             archive.write_bytes(b'release fixture')
             archive.with_name(archive.name + '.sha256').write_text(manifest.digest(archive) + '  ' + archive.name + '\n')
         for target in ('manylinux_2_28_x86_64', 'manylinux_2_28_aarch64', 'macosx_11_0_universal2', 'win_amd64'):
@@ -39,11 +39,16 @@ class ManifestTests(unittest.TestCase):
     def test_complete_manifest_binds_every_payload(self):
         self.prepare()
         lines = [line.split() for line in (self.root / 'SHA256SUMS').read_text().splitlines()]
-        self.assertEqual(len(lines), 15)
+        self.assertEqual(len(lines), 17)
         for digest, name in lines:
             self.assertEqual(digest, manifest.digest(self.root / name))
         self.assertIn('install-github-release.sh', [line[1] for line in lines])
         self.assertIn('release.json', [line[1] for line in lines])
+
+    def test_missing_windows_zip_is_rejected(self):
+        (self.root / 'blob-x86_64-pc-windows-msvc.zip').unlink()
+        with self.assertRaisesRegex(ValueError, 'Missing archive'):
+            self.prepare()
 
     def test_incomplete_release_is_rejected(self):
         next(self.root.glob('*.whl')).unlink()

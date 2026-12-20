@@ -9,7 +9,7 @@ use std::{
 fn files(path: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
     let m = std::fs::symlink_metadata(path)
         .map_err(|_| Error::invalid("Import path is unavailable"))?;
-    if m.file_type().is_symlink() {
+    if blob_fs::is_link(&m) {
         return Ok(());
     }
     if m.is_file() {
@@ -99,7 +99,7 @@ fn safe_destination(root: &Path, relative: &str) -> Result<PathBuf> {
     let mut out = root.to_owned();
     for c in p.components() {
         out.push(c);
-        if std::fs::symlink_metadata(&out).is_ok_and(|m| m.file_type().is_symlink()) {
+        if std::fs::symlink_metadata(&out).is_ok_and(|m| blob_fs::is_link(&m)) {
             return Err(Error::invalid("Export destination contains a symlink"));
         }
     }

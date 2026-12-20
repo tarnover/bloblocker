@@ -6,11 +6,30 @@ mod transfer;
 use blob_ipc::{Error, Request, Result};
 use serde_json::{Value, json};
 use std::{io::Write, sync::Arc};
+#[cfg(windows)]
+use tokio::net::windows::named_pipe::NamedPipeServer as Stream;
+#[cfg(unix)]
+use tokio::net::{UnixListener, UnixStream as Stream};
 use tokio::{
     io::{AsyncWriteExt, BufReader},
-    net::{UnixListener, UnixStream},
     sync::{Notify, Semaphore},
 };
+
+#[cfg(windows)]
+struct Listener {
+    next: Stream,
+    path: std::path::PathBuf,
+}
+#[cfg(windows)]
+impl Listener {
+    async fn accept(&mut self) -> std::io::Result<(Stream, ())> {
+        self.next.connect().await?;
+        // Never leave a gap in which another process could take the pipe name.
+        let next = blob_fs::windows::pipe(&self.path, false)?;
+        Ok((std::mem::replace(&mut self.next, next), ()))
+    }
+}
+
 pub struct State {
     pub engine: blob_core::Engine,
     pub tokens: auth::Tokens,
@@ -86,13 +105,22 @@ pub async fn run(master: Option<blob_crypto::Secret>) -> Result<()> {
     if home.join("admin.keyring").exists() {
         config::cleanup_legacy_admin();
     }
-    blob_backend::private_dir(socket.parent().ok_or_else(Error::internal)?)
-        .map_err(|_| Error::internal())?;
-    if socket.exists() {
-        std::fs::remove_file(&socket).map_err(|_| Error::internal())?;
-    }
-    let listener = UnixListener::bind(&socket).map_err(|_| Error::internal())?;
-    blob_fs::private_socket(&socket).map_err(|_| Error::internal())?;
+    #[cfg(windows)]
+    let mut listener = Listener {
+        next: blob_fs::windows::pipe(&socket, true).map_err(|_| Error::internal())?,
+        path: socket,
+    };
+    #[cfg(unix)]
+    let listener = {
+        blob_backend::private_dir(socket.parent().ok_or_else(Error::internal)?)
+            .map_err(|_| Error::internal())?;
+        if socket.exists() {
+            std::fs::remove_file(&socket).map_err(|_| Error::internal())?;
+        }
+        let listener = UnixListener::bind(&socket).map_err(|_| Error::internal())?;
+        blob_fs::private_socket(&socket).map_err(|_| Error::internal())?;
+        listener
+    };
     config::private_write(
         &home.join("run/daemon.pid"),
         std::process::id().to_string().as_bytes(),
@@ -106,12 +134,16 @@ pub async fn run(master: Option<blob_crypto::Secret>) -> Result<()> {
     }
     connections.abort_all();
     while connections.join_next().await.is_some() {}
+    drop(listener);
+    // Close the engine and auth connections before signalling completion.
+    drop(state);
+    #[cfg(unix)]
     let _ = std::fs::remove_file(socket);
     let _ = std::fs::remove_file(home.join("run/daemon.pid"));
     drop(lock);
     Ok(())
 }
-async fn send(stream: &mut BufReader<UnixStream>, id: Value, value: Result<Value>) -> Result<()> {
+async fn send(stream: &mut BufReader<Stream>, id: Value, value: Result<Value>) -> Result<()> {
     let mut b =
         serde_json::to_vec(&blob_ipc::response(id, value)).map_err(|_| Error::internal())?;
     b.push(b'\n');
@@ -121,7 +153,7 @@ async fn send(stream: &mut BufReader<UnixStream>, id: Value, value: Result<Value
         .await
         .map_err(|_| Error::internal())
 }
-async fn serve(stream: UnixStream, state: Arc<State>) -> Result<()> {
+async fn serve(stream: Stream, state: Arc<State>) -> Result<()> {
     let mut stream = BufReader::new(stream);
     let first = tokio::time::timeout(
         std::time::Duration::from_secs(5),
@@ -238,7 +270,10 @@ pub async fn start() -> Result<()> {
     let cfg = config::Config::load()?;
     let master = config::load_master(&cfg)?;
     let binary = std::env::current_exe().map_err(|_| Error::internal())?;
-    let mut child = std::process::Command::new(binary)
+    let mut command = std::process::Command::new(binary);
+    #[cfg(windows)]
+    blob_fs::windows::detach(&mut command);
+    let mut child = command
         .args(["daemon", "run", "--unlock-stdin"])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
@@ -257,7 +292,11 @@ pub async fn start() -> Result<()> {
             Err(error) if error.code != "daemon_unavailable" => return Err(error),
             Err(_) => {}
         }
-        if child.try_wait().map_err(|_| Error::internal())?.is_some() {
+        if child
+            .try_wait()
+            .map_err(|_| Error::internal())?
+            .is_some_and(|status| !status.success())
+        {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;

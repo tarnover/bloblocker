@@ -42,7 +42,8 @@ curl -fsSL https://blob.locker/install.sh | sh
 
 Choose your apps, save the recovery phrase, then restart the apps. Setup installs
 the signed release, configures your terminal path and connects your clients.
-Supports Claude Desktop, Claude Code, Codex, OpenCode and Cursor.
+Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor.
+[Symbiont](QUICKSTART.md#symbiont) connects through MCP with SchemaPin verification.
 
 Try the [first-note walkthrough](https://blob.locker/#first-use) to see a note
 carry over to another chat or agent.

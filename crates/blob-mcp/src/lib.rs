@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 mod git_context;
 pub fn tools() -> Vec<Tool> {
+    let signatures: serde_json::Map<String, Value> =
+        serde_json::from_str(include_str!("../../../spec/schemapin-signatures.json"))
+            .expect("checked-in valid signatures");
     [
         (
             "blob_put",
@@ -35,12 +38,13 @@ pub fn tools() -> Vec<Tool> {
     ]
     .into_iter()
     .map(|(n, d, s)| {
-        Tool::new(
-            n,
-            d,
-            serde_json::from_str::<serde_json::Map<String, Value>>(s)
-                .expect("checked-in valid schema"),
-        )
+        let mut schema = serde_json::from_str::<serde_json::Map<String, Value>>(s)
+            .expect("checked-in valid schema");
+        // SchemaPin convention: a signed schema carries a top-level `signature`.
+        if let Some(signature) = signatures.get(n) {
+            schema.insert("signature".into(), signature.clone());
+        }
+        Tool::new(n, d, schema)
     })
     .collect()
 }
@@ -389,6 +393,36 @@ mod tests {
             ]
         );
     }
+    #[test]
+    fn schemas_carry_schemapin_signatures_from_the_published_key() {
+        use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier};
+        use p256::pkcs8::DecodePublicKey;
+        // ponytail: serde_json's compact output (keys sorted, preserve_order off) is the
+        // SchemaPin canonical form for strings, integers and booleans. Non-integral
+        // numbers would differ; switch to the schemapin crate if a schema gains one.
+        assert_eq!(
+            serde_json::to_string(&json!({"b": 1, "a": {"d": 1, "c": 2}})).unwrap(),
+            r#"{"a":{"c":2,"d":1},"b":1}"#
+        );
+        let well_known: Value =
+            serde_json::from_str(include_str!("../../../site/.well-known/schemapin.json")).unwrap();
+        let key = VerifyingKey::from_public_key_pem(well_known["public_key_pem"].as_str().unwrap())
+            .unwrap();
+        for tool in tools() {
+            let mut schema = (*tool.input_schema).clone();
+            let signature = schema
+                .remove("signature")
+                .and_then(|s| s.as_str().map(String::from))
+                .unwrap_or_else(|| panic!("{} schema is unsigned", tool.name));
+            let signature = Signature::from_der(&B64.decode(signature).unwrap()).unwrap();
+            let canonical = serde_json::to_string(&Value::Object(schema)).unwrap();
+            assert!(
+                key.verify(canonical.as_bytes(), &signature).is_ok(),
+                "{} schema changed; re-sign with `cargo run -p blob-mcp --example sign_schemas`",
+                tool.name
+            );
+        }
+    }
     #[tokio::test]
     async fn checkpoint_context_is_optional_and_confined_to_allowed_roots() {
         let root = tempfile::tempdir().unwrap();
@@ -416,6 +450,7 @@ mod tests {
         server.checkpoint_context(&mut default).await.unwrap();
         assert_eq!(default["context"]["cwd"], json!(server.roots[0]));
     }
+    #[cfg(unix)]
     #[test]
     fn symlink_escape() {
         let root = tempfile::tempdir().unwrap();
