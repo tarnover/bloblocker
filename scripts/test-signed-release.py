@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('release_manifest', ROOT / 'scripts/release-manifest.py')
 manifest = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manifest)
-TAG = 'v0.1.0'
+TAG = 'v0.1.1'
 spec = importlib.util.spec_from_file_location('package_msi', ROOT / 'scripts/package-msi.py')
 msi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(msi)
@@ -48,7 +48,7 @@ class ManifestTests(unittest.TestCase):
             archive.write_bytes(b'release fixture')
             archive.with_name(archive.name + '.sha256').write_text(manifest.digest(archive) + '  ' + archive.name + '\n')
         for target in ('manylinux_2_28_x86_64', 'manylinux_2_28_aarch64', 'macosx_11_0_universal2', 'win_amd64'):
-            (self.root / f'blob_locker-0.1.0-cp39-abi3-{target}.whl').write_bytes(b'wheel fixture')
+            (self.root / f'blob_locker-{TAG[1:]}-cp39-abi3-{target}.whl').write_bytes(b'wheel fixture')
 
     def prepare(self):
         manifest.prepare(self.root, TAG, 'a' * 40,
@@ -72,15 +72,15 @@ class ManifestTests(unittest.TestCase):
 
     def test_release_installer_uses_its_own_version(self):
         for wheel in self.root.glob('*.whl'):
-            wheel.rename(wheel.with_name(wheel.name.replace('-0.1.0-', '-0.1.1-')))
-        manifest.prepare(self.root, 'v0.1.1', 'a' * 40,
-                         'tarnover/bloblocker/.github/workflows/release.yml@refs/tags/v0.1.1',
+            wheel.rename(wheel.with_name(wheel.name.replace(f'-{TAG[1:]}-', '-2.3.4-')))
+        manifest.prepare(self.root, 'v2.3.4', 'a' * 40,
+                         'tarnover/bloblocker/.github/workflows/release.yml@refs/tags/v2.3.4',
                          'https://github.com/tarnover/bloblocker/actions/runs/1')
         installer = self.root / 'install-github-release.sh'
-        self.assertIn('\n  version=v0.1.1\n', installer.read_text())
+        self.assertIn('\n  version=v2.3.4\n', installer.read_text())
         help_result = subprocess.run(['sh', str(installer), '--help'],
                                      check=True, capture_output=True, text=True)
-        self.assertIn('default: v0.1.1', help_result.stdout)
+        self.assertIn('default: v2.3.4', help_result.stdout)
 
     def test_modified_msi_is_rejected(self):
         (self.root / msi.MSI_NAME).write_bytes(b'changed')
@@ -109,7 +109,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_wrong_wheel_version_is_rejected(self):
         wheel = next(self.root.glob('*.whl'))
-        wheel.rename(wheel.with_name(wheel.name.replace('-0.1.0-', '-9.0.0-')))
+        wheel.rename(wheel.with_name(wheel.name.replace(f'-{TAG[1:]}-', '-9.0.0-')))
         with self.assertRaisesRegex(ValueError, 'Wheel version'):
             self.prepare()
 
@@ -157,13 +157,14 @@ if args == ['version', '--json']:
 assert args[0] == 'verify-blob'
 assert args[args.index('--certificate-oidc-issuer')+1] == 'https://token.actions.githubusercontent.com'
 identity = args[args.index('--certificate-identity')+1]
-if identity != 'https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/v0.1.0': sys.exit(2)
+if identity != 'https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/' + os.environ['BLOB_TEST_EXPECTED_TAG']: sys.exit(2)
 assert pathlib.Path(args[args.index('--bundle')+1]).is_file()
 assert not any(arg in args for arg in ('--insecure-ignore-tlog', '--insecure-ignore-sct', '--key'))
 sys.exit(1 if os.environ.get('BLOB_TEST_REJECT_SIGNATURE') else 0)
 ''')
         self.env = {**os.environ, 'PATH': str(self.bin) + os.pathsep + os.environ['PATH'],
-                    'BLOB_TEST_ASSETS': str(self.assets), 'BLOB_TEST_EXECUTED': str(self.marker)}
+                    'BLOB_TEST_ASSETS': str(self.assets), 'BLOB_TEST_EXECUTED': str(self.marker),
+                    'BLOB_TEST_EXPECTED_TAG': TAG}
 
     def command(self, name, code):
         path = self.bin / name

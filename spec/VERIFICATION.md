@@ -38,9 +38,9 @@ establishes a minimum known snapshot. See [storage recovery](STORAGE.md).
 
 ## Published release
 
-[v0.1.0](https://github.com/tarnover/bloblocker/releases/tag/v0.1.0)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50595437905)
-at `224e747074d89459370a607b1b7cf322415fb697` on 2026-12-20 UTC.
+[v0.1.1](https://github.com/tarnover/bloblocker/releases/tag/v0.1.1)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50684453561)
+at `c58324e50385cfab8d0b1ed79206a1895ac4eb87` on 2026-12-20 UTC.
 
 | Check | Result |
 |---|---|
@@ -50,7 +50,9 @@ at `224e747074d89459370a607b1b7cf322415fb697` on 2026-12-20 UTC.
 | MinIO and RustFS | Conformance, recovery and retry checks pass |
 | Formal checks | Models, fault probes and native traces pass |
 | Dependencies | Audit and license checks pass without waivers |
-| Signed manifest | Exact tag identity and all 17 payload hashes verified |
+| Windows MSI | Install, guided setup, upgrade, repair, downgrade rejection and uninstall pass |
+| Signed manifest | Exact tag identity and all 19 payload hashes verified |
+| Downloaded Linux CLI | Installation, CLI/MCP recovery and client connection checks pass |
 
 Earlier live tests passed against AWS S3, Cloudflare R2, DigitalOcean and Vultr;
 DigitalOcean/Vultr covered `bb70283`. Google Cloud Storage failed required write
@@ -59,16 +61,17 @@ preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
 Verified `SHA256SUMS` fingerprint:
 
 ```text
-b8788c097d72f72370b43a0248a70e6842177ef8077a5cdb61880740cbc2a18b
+d20cae005aae59b4468ef350b47055185bb08564d15891a3930dfd3ea2279f82
 ```
 
-Native acceptance used signed rc.3; runtime sources are unchanged in v0.1.0.
+Earlier native acceptance used signed rc.3.
 Signed-download upgrades passed on Windows and macOS. The Windows restart,
 sign-in and checkpoint recovery [retest passed](https://github.com/tarnover/bloblocker/issues/10#issuecomment-7881406168).
 The macOS [Keychain and real login checks passed](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7882393560)
 for the default and two custom lockers, including isolated checkpoint recovery.
-The [Mac performance retest](PERFORMANCE.md#signed-macos-rc3-retest) passed
-correctness checks; single-client latency remains under investigation.
+The [macOS publication update](https://github.com/tarnover/bloblocker/pull/15)
+restored repeat-write and checkpoint latency and improved M2 concurrent write
+throughput by 51%. Native tests and the updated formal mapping passed.
 See [signed releases](SIGNED-RELEASES.md) and [release acceptance](ACCEPTANCE.md).
 
 ## Reproduce
