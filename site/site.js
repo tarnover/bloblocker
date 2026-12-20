@@ -51,7 +51,7 @@
       try {
         await navigator.clipboard.writeText(code.textContent.trim());
         button.textContent = 'Copied!';
-        status.textContent = 'Commands copied to clipboard.';
+        status.textContent = 'Copied to clipboard.';
       } catch {
         const selection = window.getSelection();
         const range = document.createRange();
@@ -59,7 +59,7 @@
         selection.removeAllRanges();
         selection.addRange(range);
         button.textContent = 'Selected';
-        status.textContent = 'Clipboard access is unavailable. Commands selected; use your device’s copy command.';
+        status.textContent = 'Clipboard access is unavailable. Text selected; use your device’s copy command.';
       }
       reset = setTimeout(() => { button.textContent = 'Copy'; }, 2200);
     });

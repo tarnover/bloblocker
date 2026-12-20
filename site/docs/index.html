@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" prefix="og: https://ogp.me/ns#">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs &amp; prompt recipes · blob.locker</title>
+  <meta name="description" content="Get started with Blob and copy prompts for agent handoffs, research, shared guidelines, decision logs and parallel work.">
+  <meta name="keywords" content="Blob docs, prompt recipes, agent handoffs, MCP, shared context, research, parallel agents">
+  <meta name="author" content="Tarnover, LLC">
+  <meta name="application-name" content="blob.locker">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#8f2bff">
+  {{CANONICAL}}
+  <link rel="describedby" type="text/markdown" href="{{BASE_PATH}}llms.txt">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="blob.locker">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="{{PAGE_URL}}">
+  <meta property="og:title" content="Docs &amp; prompt recipes · blob.locker">
+  <meta property="og:description" content="Get started with Blob and copy prompts for agent handoffs, research, shared guidelines, decision logs and parallel work.">
+  <meta property="og:image" content="{{SOCIAL_URL}}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="{{SOCIAL_WIDTH}}">
+  <meta property="og:image:height" content="{{SOCIAL_HEIGHT}}">
+  <meta property="og:image:alt" content="blob.locker: Different agents. Shared progress. A purple blob peeks out of a mint green locker.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Docs &amp; prompt recipes · blob.locker">
+  <meta name="twitter:description" content="Get started with Blob and copy prompts for agent handoffs, research, shared guidelines, decision logs and parallel work.">
+  <meta name="twitter:image" content="{{SOCIAL_URL}}">
+  <meta name="twitter:image:alt" content="blob.locker: Different agents. Shared progress. A purple blob peeks out of a mint green locker.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Docs & prompt recipes · blob.locker",
+    "url": "{{PAGE_URL}}",
+    "description": "Get started with Blob and copy prompts for agent handoffs, research, shared guidelines, decision logs and parallel work.",
+    "image": "{{SOCIAL_URL}}",
+    "author": {"@type": "Organization", "name": "Tarnover, LLC", "url": "https://tarnover.com"}
+  }
+  </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{BASE_PATH}}images/icon-32.png">
+  <link rel="apple-touch-icon" href="{{BASE_PATH}}images/icon-180.png">
+  <link rel="preload" href="{{BASE_PATH}}fonts/outfit-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="{{BASE_PATH}}theme-early.js"></script>
+  <link rel="stylesheet" href="{{BASE_PATH}}site.css?v={{STYLE_VERSION}}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="{{BASE_PATH}}" aria-label="blob.locker home">
+        <img src="{{BASE_PATH}}images/icon-180.png" alt="" width="42" height="42">
+        <span class="word">blob<i>.</i>locker</span>
+      </a>
+      <nav class="links" aria-label="Main navigation">
+        <a href="{{BASE_PATH}}#handoff">How it works</a>
+        <a href="{{BASE_PATH}}#start">Get started</a>
+        <a href="{{BASE_PATH}}docs/" aria-current="page">Docs</a>
+        <a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
+      </nav>
+      <div class="theme" role="group" aria-label="Color theme">
+        <button type="button" data-theme-set="light" aria-label="Light theme" aria-pressed="false" title="Light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></button>
+        <button type="button" data-theme-set="dark" aria-label="Dark theme" aria-pressed="false" title="Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+        <button type="button" data-theme-set="system" aria-label="System theme" aria-pressed="true" title="System theme"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="docs-layout wrap">
+    <aside class="docs-sidebar">
+      <p class="eyebrow">THE FIELD GUIDE</p>
+      <nav aria-label="Documentation">
+        <a href="#start-here">Start here</a>
+        <a href="#prompt-recipes">Prompt recipes</a>
+        <a href="#how-it-fits">How it fits together</a>
+        <a href="#help">Troubleshooting</a>
+        <a href="#reference">Reference</a>
+      </nav>
+      <div class="docs-sidebar-note"><span class="mini-lock" aria-hidden="true"></span><p>One locker.<br>Room for your next idea.</p></div>
+      <a class="docs-source" href="{{DOCS_BASE}}/site/docs/index.html" target="_blank" rel="noopener noreferrer">Edit this guide on GitHub</a>
+    </aside>
+
+    <main id="main" class="docs-content">
+      <header class="docs-intro">
+        <p class="eyebrow"><span class="label">DOCS</span> START SMALL. TAKE IT FURTHER.</p>
+        <h1>Your work, ready<br>for the next chat.</h1>
+        <p class="lede">Save a useful note. Hand off a task. Bring your context into a fresh session. Start with a prompt and make it your own.</p>
+        <div class="docs-intro-links"><a href="#start-here">Save your first note</a><a href="#prompt-recipes">Explore the recipes</a></div>
+      </header>
+
+      <section id="start-here" class="docs-section" aria-labelledby="start-heading">
+        <p class="eyebrow">A SMALL FIRST WIN</p>
+        <h2 id="start-heading">Save it here. Open it there.</h2>
+        <p>On macOS or Linux, run this in Terminal. Choose your apps, save your recovery phrase privately, then fully restart the apps.</p>
+        <div class="command-block"><div class="command-heading"><h3>In Terminal</h3><button class="copy" type="button" data-copy-target="docs-install" aria-label="Copy installation command">Copy</button></div><pre><code id="docs-install">curl -fsSL {{INSTALL_URL}} | sh</code></pre></div>
+        <p class="docs-caption">Windows: <a href="{{DOCS_BASE}}/spec/SIGNED-RELEASES.md#windows-11-x64" target="_blank" rel="noopener noreferrer">signed ZIP setup</a>. Already installed? Go straight to the prompts. <a href="{{DOCS_BASE}}/QUICKSTART.md#connect-more-apps" target="_blank" rel="noopener noreferrer">Connect more apps</a>, including <a href="{{DOCS_BASE}}/QUICKSTART.md#symbiont" target="_blank" rel="noopener noreferrer">Symbiont</a>.</p>
+        <div class="docs-prompt"><div class="docs-prompt-heading"><span>In your connected app</span><button class="copy" type="button" data-copy-target="docs-save" aria-label="Copy save note prompt">Copy</button></div><p id="docs-save">Use Blob to save "Hello from Blob" as first-note.txt in the getting-started namespace, then read it back.</p></div>
+        <div class="docs-prompt"><div class="docs-prompt-heading"><span>In a fresh chat or another connected app</span><button class="copy" type="button" data-copy-target="docs-read" aria-label="Copy read note prompt">Copy</button></div><p id="docs-read">Use Blob to read first-note.txt from the getting-started namespace. Show me its contents.</p></div>
+        <p class="docs-result"><strong>You should see:</strong> Hello from Blob, in both chats. Approve the Blob tool calls if your app asks.</p>
+        <p class="docs-callout">Both apps need access to the <strong>same locker</strong>. Local storage works across sessions on one machine. For another machine, follow the <a href="{{DOCS_BASE}}/spec/STORAGE.md" target="_blank" rel="noopener noreferrer">remote locker setup</a>.</p>
+      </section>
+
+      <section id="prompt-recipes" class="docs-section" aria-labelledby="recipes-heading">
+        <p class="eyebrow">COPY. ADAPT. CONTINUE.</p>
+        <h2 id="recipes-heading">More than a saved chat.</h2>
+        <p>Use these in an app connected to Blob. Replace the example project and task names with your own. Ask for a save explicitly; Blob doesn’t automatically collect conversations.</p>
+        <nav class="recipe-index" aria-label="Prompt recipes"><a href="#handoff">Hand off a task</a><a href="#research">Keep research</a><a href="#guidelines">Reuse guidelines</a><a href="#decisions">Record decisions</a><a href="#parallel">Work in parallel</a></nav>
+
+        <article id="handoff" class="recipe" aria-labelledby="handoff-heading">
+          <div class="recipe-heading"><span class="recipe-kind">CONTINUITY</span><h3 id="handoff-heading">Change agents. Keep the plan.</h3></div>
+          <p>Finish in Claude Code, continue in Codex or another connected agent. A checkpoint gives the next session a place to start.</p>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>Before you leave</span><button class="copy" type="button" data-copy-target="prompt-handoff" aria-label="Copy handoff prompt">Copy</button></div><p id="prompt-handoff">Use Blob to save the useful files and findings from this task in projects/launch. Checkpoint it as launch-plan with the goal, decisions, completed work, blockers and exact next step. Reference the saved file versions and show me the task ID and checkpoint version.</p></div>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>When you come back</span><button class="copy" type="button" data-copy-target="prompt-resume" aria-label="Copy resume prompt">Copy</button></div><p id="prompt-resume">Use Blob to resume launch-plan. Read its referenced file versions and summarize where we left off. Tell me about missing context before continuing with the next step.</p></div>
+          <p class="docs-result"><strong>You get:</strong> an explicit task handoff, with the evidence the next agent needs.</p>
+        </article>
+
+        <article id="research" class="recipe" aria-labelledby="research-heading">
+          <div class="recipe-heading"><span class="recipe-kind">RESEARCH</span><h3 id="research-heading">Keep the sources with the findings.</h3></div>
+          <p>Useful for product comparisons, interview notes or background research you’ll return to later.</p>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>After a research session</span><button class="copy" type="button" data-copy-target="prompt-research" aria-label="Copy research prompt">Copy</button></div><p id="prompt-research">Save these research findings in Blob as findings.md in projects/research. Include the source links, date checked and open questions. Separate sourced facts from our assumptions. Checkpoint the task as research-review and reference the saved version so another agent can review it.</p></div>
+          <p class="docs-result"><strong>Next time:</strong> ask a connected agent to resume <code>research-review</code> and read the saved findings.</p>
+        </article>
+
+        <article id="guidelines" class="recipe" aria-labelledby="guidelines-heading">
+          <div class="recipe-heading"><span class="recipe-kind">WRITING &amp; PREFERENCES</span><h3 id="guidelines-heading">Explain your preferences once.</h3></div>
+          <p>Give the first agent your approved tone, terminology or formatting notes. Later sessions can retrieve the same reference.</p>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>Save the reference</span><button class="copy" type="button" data-copy-target="prompt-guide-save" aria-label="Copy save guidelines prompt">Copy</button></div><p id="prompt-guide-save">Save these approved writing guidelines in Blob as writing-guide.md in projects/shared. Keep the examples and show me the saved file version.</p></div>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>Use it in another chat</span><button class="copy" type="button" data-copy-target="prompt-guide-read" aria-label="Copy read guidelines prompt">Copy</button></div><p id="prompt-guide-read">Read writing-guide.md from projects/shared in Blob before drafting. Use it as reference alongside my current request. If it is missing or conflicts with this request, tell me.</p></div>
+          <p class="docs-result"><strong>You get:</strong> a shared reference you can inspect, update and retrieve in a fresh chat.</p>
+        </article>
+
+        <article id="decisions" class="recipe" aria-labelledby="decisions-heading">
+          <div class="recipe-heading"><span class="recipe-kind">PLANNING</span><h3 id="decisions-heading">Remember why you chose it.</h3></div>
+          <p>Keep the rationale for a design, a project plan or a publishing schedule close to the work.</p>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>After making a decision</span><button class="copy" type="button" data-copy-target="prompt-decisions" aria-label="Copy decision log prompt">Copy</button></div><p id="prompt-decisions">Read decisions.md in projects/launch from Blob if it exists. Add today's decision, the alternatives we considered, the agreed reason and anything still unresolved. Preserve earlier entries and save using the version you read. If the file is absent, use a create-only save. If another session changed it, reread and reconcile before saving.</p></div>
+          <p class="docs-result"><strong>You get:</strong> a decision log that stays useful when the original chat is gone.</p>
+        </article>
+
+        <article id="parallel" class="recipe" aria-labelledby="parallel-heading">
+          <div class="recipe-heading"><span class="recipe-kind">COLLABORATION</span><h3 id="parallel-heading">Give each session its own piece.</h3></div>
+          <p>Start the sessions yourself and give each a distinct task ID and filename. For example, one reviews copy while another reviews accessibility.</p>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>In the copy-review session</span><button class="copy" type="button" data-copy-target="prompt-worker" aria-label="Copy parallel task prompt">Copy</button></div><p id="prompt-worker">Review the launch copy. Save your findings as copy-review.md in projects/launch and checkpoint the task as launch-copy. Work only on your assigned review. Reference the saved file version and include what you checked, any blockers and the next action.</p></div>
+          <div class="docs-prompt"><div class="docs-prompt-heading"><span>In the session bringing it together</span><button class="copy" type="button" data-copy-target="prompt-collect" aria-label="Copy collect reviews prompt">Copy</button></div><p id="prompt-collect">Use Blob to resume launch-copy and launch-accessibility, including completed tasks. Read their referenced file versions. Summarize the findings, flag disagreements or missing reviews, and propose the next steps.</p></div>
+          <p class="docs-caption">Give the other session task <code>launch-accessibility</code> and file <code>accessibility-review.md</code>. Blob shares saved state; it doesn’t start agents or merge Git branches. For code, use <a href="{{DOCS_BASE}}/QUICKSTART.md#parallel-sessions-and-git-worktrees" target="_blank" rel="noopener noreferrer">separate worktrees</a>.</p>
+        </article>
+
+        <div class="docs-callout"><strong>A useful save has a name and a next step.</strong> Keep task IDs stable when handing off. Ask the agent to confirm the saved version. For updates, read first and preserve version checks so another session’s changes aren’t silently replaced.</div>
+      </section>
+
+      <section id="how-it-fits" class="docs-section" aria-labelledby="fits-heading">
+        <p class="eyebrow">THREE SMALL IDEAS</p>
+        <h2 id="fits-heading">How it fits together.</h2>
+        <dl class="docs-terms">
+          <div><dt>Namespace</dt><dd>A named group of files, such as <code>projects/launch</code>. These examples work with the default connection permissions.</dd></div>
+          <div><dt>File</dt><dd>A note, report or other saved artifact. Each update has a version, so a handoff can refer to the exact revision it used.</dd></div>
+          <div><dt>Checkpoint</dt><dd>A task’s progress, decisions and next action, with references to saved files. Its task ID is the name you use to resume.</dd></div>
+        </dl>
+        <p class="docs-caption">Saved content is context for your current request. Checkpoints don’t save uncommitted code or guarantee that a referenced file will be retained forever.</p>
+      </section>
+
+      <section id="help" class="docs-section" aria-labelledby="help-heading">
+        <p class="eyebrow">IF SOMETHING DOESN’T CLICK</p>
+        <h2 id="help-heading">A few quick checks.</h2>
+        <div class="questions">
+          <details><summary>My app doesn’t show Blob tools.</summary><p>Fully quit and reopen it after connection setup. On macOS, use Cmd+Q for Claude Desktop. Run <code>blob doctor</code> in a new terminal if it still fails. <a href="{{DOCS_BASE}}/QUICKSTART.md#connect-more-apps" target="_blank" rel="noopener noreferrer">Check the connection steps.</a></p></details>
+          <details><summary>The next session can’t find my note.</summary><p>Check the exact namespace, filename or task ID, and that both apps use the same locker with permission to read it. Ask the first agent for the successful save result. A promise to remember something isn’t a saved file.</p></details>
+          <details><summary>Another session changed the file.</summary><p>Ask the agent to reread the latest version, reconcile the changes and save again with that version. Keep the version check. After a timeout, reread first: the save may have succeeded.</p></details>
+        </div>
+      </section>
+
+      <section id="reference" class="docs-section" aria-labelledby="reference-heading">
+        <p class="eyebrow">WHEN YOU NEED THE DETAILS</p>
+        <h2 id="reference-heading">Go a little deeper.</h2>
+        <div class="docs-references">
+          <a href="{{DOCS_BASE}}/QUICKSTART.md" target="_blank" rel="noopener noreferrer"><strong>Setup &amp; connections</strong><span>Install options, app setup, upgrades and worktrees.</span></a>
+          <a href="{{DOCS_BASE}}/spec/STORAGE.md" target="_blank" rel="noopener noreferrer"><strong>Storage &amp; recovery</strong><span>Local lockers, S3 providers and another machine.</span></a>
+          <a href="{{DOCS_BASE}}/spec/MCP.md" target="_blank" rel="noopener noreferrer"><strong>MCP reference</strong><span>The five tools, fields, versions and errors.</span></a>
+          <a href="{{DOCS_BASE}}/skills/blob/SKILL.md" target="_blank" rel="noopener noreferrer"><strong>Agent skill</strong><span>The workflow coding agents use for handoffs.</span></a>
+          <a href="{{DOCS_BASE}}/spec/SIGNED-RELEASES.md" target="_blank" rel="noopener noreferrer"><strong>Signed releases</strong><span>Manual downloads and signature verification.</span></a>
+          <a href="{{DOCS_BASE}}/SECURITY.md" target="_blank" rel="noopener noreferrer"><strong>Security &amp; privacy</strong><span>Trust boundaries and private issue reporting.</span></a>
+        </div>
+      </section>
+      <p id="copy-status" class="sr-only" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+  <footer class="foot wrap"><a class="brand" href="{{BASE_PATH}}" aria-label="blob.locker home"><span class="word">blob<i>.</i>locker</span></a><span class="copyright">© 2026 <a href="https://tarnover.com" target="_blank" rel="noopener noreferrer">Tarnover, LLC</a></span><nav aria-label="Footer"><a href="{{BASE_PATH}}docs/">Docs</a><a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">Source</a><a href="{{DOCS_BASE}}/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0</a><a href="{{DOCS_BASE}}/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></nav></footer>
+  <script src="{{BASE_PATH}}site.js" defer></script>
+</body>
+</html>

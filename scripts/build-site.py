@@ -44,32 +44,42 @@ def build(output, repository, site_url, base_path):
         'INSTALL_URL': html.escape((site_url or 'https://blob.locker') + '/install.sh', quote=True),
         'DOCS_BASE': html.escape(repository + '/blob/main', quote=True),
         'BASE_PATH': html.escape(base_path, quote=True),
-        'PAGE_URL': html.escape(site_url + '/' if site_url else base_path, quote=True),
         'SOCIAL_URL': html.escape(site_url + '/' + social_path if site_url else base_path + social_path, quote=True),
         'SOCIAL_WIDTH': str(social_width),
         'SOCIAL_HEIGHT': str(social_height),
-        'CANONICAL': '<link rel="canonical" href="' + html.escape(site_url + '/', quote=True) + '">' if site_url else '',
     }
     output.mkdir(parents=True, exist_ok=True)
-    for path in source.iterdir():
+    sitemap_urls = []
+    for path in sorted(source.rglob('*')):
+        relative = path.relative_to(source)
+        target = output / relative
         if path.is_dir():
-            shutil.copytree(path, output / path.name)
+            target.mkdir(parents=True, exist_ok=True)
         elif path.suffix == '.html':
+            route = relative.as_posix().removesuffix('index.html') if path.name == 'index.html' else relative.as_posix()
+            page_url = (site_url + '/' if site_url else base_path) + route
+            page_values = {**values,
+                'PAGE_URL': html.escape(page_url, quote=True),
+                'CANONICAL': '<link rel="canonical" href="' + html.escape(page_url, quote=True) + '">' if site_url else '',
+            }
             content = path.read_text()
-            for name, value in values.items():
+            for name, value in page_values.items():
                 content = content.replace('{{' + name + '}}', value)
             if re.search(r'\{\{[^}]+\}\}', content):
-                raise ValueError(f'Unresolved template value in {path.name}')
-            (output / path.name).write_text(content)
+                raise ValueError(f'Unresolved template value in {relative}')
+            target.write_text(content)
+            if site_url and not re.search(r'<meta\s+name="robots"\s+content="[^"]*noindex', content):
+                sitemap_urls.append(page_url)
         elif path.name != 'README.md':
-            shutil.copy2(path, output / path.name)
+            shutil.copy2(path, target)
     shutil.copy2(ROOT / 'scripts/install-github-release.sh', output / 'install.sh')
     if site_url:
         with (output / 'robots.txt').open('a') as robots:
             robots.write('Sitemap: ' + site_url + '/sitemap.xml\n')
         (output / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'
-            + html.escape(site_url + '/') + '</loc></url></urlset>\n')
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            + ''.join('<url><loc>' + html.escape(url) + '</loc></url>' for url in sitemap_urls)
+            + '</urlset>\n')
     print(f'Static site ready: {output}')
 
 

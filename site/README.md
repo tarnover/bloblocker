@@ -1,6 +1,7 @@
 # blob.locker website
 
 Static HTML, CSS and JavaScript in `site/`, deployed to <https://blob.locker>.
+The user guide and prompt recipes live in `docs/index.html`, served at `/docs/`.
 Fonts are self-hosted; their licenses are in `fonts/`.
 
 ## Preview
@@ -16,6 +17,7 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory "$preview"
 
 Open `http://127.0.0.1:4173`. Rebuild into a fresh directory after edits; the
 builder refuses nonempty output. Serve the generated site, not `site/` directly.
+The checker covers nested pages, cross-page anchors, metadata and the sitemap.
 
 ## GitHub Pages
 

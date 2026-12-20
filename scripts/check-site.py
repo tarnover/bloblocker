@@ -7,6 +7,7 @@ import json
 import re
 import sys
 import struct
+from xml.etree import ElementTree
 from urllib.parse import unquote, urlsplit
 
 
@@ -54,16 +55,16 @@ class Page(HTMLParser):
             self._jsonld = None
 
 
-def check_metadata(root, home, base):
-    meta = home.metadata
+def check_metadata(root, page, base, schema_type):
+    meta = page.metadata
     required = ('description', 'keywords', 'author', 'robots', 'og:title',
                 'og:description', 'og:type', 'og:site_name', 'og:url', 'og:image',
                 'og:image:type', 'og:image:width', 'og:image:height', 'og:image:alt',
                 'twitter:card', 'twitter:title', 'twitter:description',
                 'twitter:image', 'twitter:image:alt')
     assert all(meta.get(key) for key in required), 'Missing search or social metadata'
-    if home.canonical:
-        assert meta['og:url'] == home.canonical, 'Share URL differs from canonical URL'
+    if page.canonical:
+        assert meta['og:url'] == page.canonical, 'Share URL differs from canonical URL'
         assert urlsplit(meta['og:image']).scheme == 'https', 'Share image requires HTTPS'
     assert meta['twitter:card'] == 'summary_large_image', 'Expected large social preview'
     assert meta['og:title'] == meta['twitter:title'], 'Conflicting share titles'
@@ -83,17 +84,19 @@ def check_metadata(root, home, base):
     assert dimensions == (int(meta['og:image:width']), int(meta['og:image:height'])), 'Share image dimensions disagree'
     assert dimensions[0] >= 600 and dimensions[1] >= 315, 'Share image too small'
     assert target.stat().st_size < 5_000_000, 'Share image too large'
-    assert len(home.structured_data) == 1, 'Expected software structured data'
-    software = home.structured_data[0]
-    assert software['@context'] == 'https://schema.org' and software['@type'] == 'SoftwareApplication', 'Invalid software schema'
-    assert software['url'] == meta['og:url'] and software['image'] == meta['og:image'], 'Structured data URLs disagree'
-    assert software['description'] == meta['description'], 'Structured description disagrees'
+    assert len(page.structured_data) == 1, 'Expected page structured data'
+    schema = page.structured_data[0]
+    assert schema['@context'] == 'https://schema.org' and schema['@type'] == schema_type, 'Invalid page schema'
+    assert schema['url'] == meta['og:url'] and schema['image'] == meta['og:image'], 'Structured data URLs disagree'
+    assert schema['description'] == meta['description'], 'Structured description disagrees'
 
 
 def check(root):
-    pages = {p.name: Page(p) for p in root.glob('*.html')}
+    root = root.resolve()
+    pages = {p.relative_to(root).as_posix(): Page(p) for p in root.rglob('*.html')}
     assert 'index.html' in pages and '404.html' in pages, 'Missing entry or error page'
-    base = urlsplit(pages['index.html'].canonical).path or '/'
+    assert 'docs/index.html' in pages, 'Missing documentation'
+    base = urlsplit(pages['index.html'].canonical or pages['index.html'].metadata['og:url']).path
     for name, page in pages.items():
         assert page.h1 == 1, f'{name}: expected one primary heading'
         assert all(control in page.ids for control in page.controls), f'{name}: broken control reference'
@@ -108,15 +111,24 @@ def check(root):
             path = unquote(parsed.path)
             if path.startswith('/'):
                 assert path.startswith(base), f'{name}: asset outside Pages base path: {path}'
-                path = path[len(base):]
-            target = root / (path or name)
+                target = root / path[len(base):]
+            else:
+                target = (root / name).parent / path if path else root / name
             if target.is_dir():
                 target /= 'index.html'
             assert target.resolve().is_relative_to(root.resolve()), f'{name}: path escapes website'
             assert target.is_file(), f'{name}: missing {link}'
             if parsed.fragment:
-                assert parsed.fragment in pages[target.name].ids, f'{name}: missing anchor {link}'
-    check_metadata(root, pages['index.html'], base)
+                linked_page = pages.get(target.resolve().relative_to(root).as_posix())
+                assert linked_page and parsed.fragment in linked_page.ids, f'{name}: missing anchor {link}'
+        if 'noindex' not in page.metadata.get('robots', ''):
+            schema_type = 'SoftwareApplication' if name == 'index.html' else 'TechArticle'
+            check_metadata(root, page, base, schema_type)
+            route = name.removesuffix('index.html') if Path(name).name == 'index.html' else name
+            expected_url = pages['index.html'].metadata['og:url'] + route
+            assert page.metadata['og:url'] == expected_url, f'{name}: incorrect page URL'
+            if page.canonical:
+                assert page.canonical == expected_url, f'{name}: incorrect canonical URL'
     installer = Path(__file__).resolve().parent / 'install-github-release.sh'
     assert (root / 'install.sh').read_bytes() == installer.read_bytes(), 'Hosted installer differs from tested source'
     robots = (root / 'robots.txt').read_text()
@@ -124,6 +136,10 @@ def check(root):
     if pages['index.html'].canonical:
         assert 'Sitemap: ' + pages['index.html'].canonical + 'sitemap.xml' in robots, 'Incorrect sitemap URL'
         assert (root / 'sitemap.xml').is_file(), 'Sitemap is missing'
+        sitemap = ElementTree.parse(root / 'sitemap.xml')
+        urls = [entry.text for entry in sitemap.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
+        expected = {p.canonical for p in pages.values() if 'noindex' not in p.metadata.get('robots', '')}
+        assert set(urls) == expected and len(urls) == len(expected), 'Sitemap must include every public page exactly once'
     security = (root / '.well-known/security.txt').read_text()
     fields = dict(line.split(': ', 1) for line in security.splitlines() if line and not line.startswith('#'))
     assert fields['Contact'].startswith('mailto:'), 'Missing security contact'

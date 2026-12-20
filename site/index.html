@@ -40,7 +40,7 @@
     "image": "{{SOCIAL_URL}}",
     "license": "{{REPO_URL}}/blob/main/LICENSE",
     "downloadUrl": "{{REPO_URL}}/releases",
-    "softwareHelp": "{{DOCS_BASE}}/QUICKSTART.md",
+    "softwareHelp": "{{PAGE_URL}}docs/",
     "author": {"@type": "Organization", "name": "Tarnover, LLC", "url": "https://tarnover.com"}
   }
   </script>
@@ -61,6 +61,7 @@
       <nav class="links" aria-label="Main navigation">
         <a href="#handoff">How it works</a>
         <a href="#start">Get started</a>
+        <a href="{{BASE_PATH}}docs/">Docs</a>
         <a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
       </nav>
       <div class="theme" role="group" aria-label="Color theme">
@@ -200,6 +201,7 @@
         <div class="command-block"><div class="command-heading"><h3>1. Save your first note</h3><button class="copy" type="button" data-copy-target="first-save-prompt" aria-label="Copy first note prompt">Copy</button></div><pre><code id="first-save-prompt">Use Blob to save "Hello from Blob" as first-note.txt in the getting-started namespace, then read it back.</code></pre><p class="command-note">You should see Blob save and read the note, then return <strong>Hello from Blob</strong>.</p></div>
         <div class="command-block"><div class="command-heading"><h3>2. Start a new chat</h3><button class="copy" type="button" data-copy-target="first-read-prompt" aria-label="Copy read note prompt">Copy</button></div><pre><code id="first-read-prompt">Use Blob to read first-note.txt from the getting-started namespace. Show me its contents.</code></pre><p class="command-note">Use a fresh chat or another connected app. Seeing <strong>Hello from Blob</strong> again confirms the note carried over.</p></div>
       </div>
+      <p class="first-use-help">Ready for more? <a href="{{BASE_PATH}}docs/#prompt-recipes">Try the prompt recipes</a> for research, shared guidelines and parallel work.</p>
       <p class="first-use-help">No Blob tools? Fully quit and reopen the app. If it still fails, open a new terminal and run <code>blob doctor</code>. <a href="{{DOCS_BASE}}/QUICKSTART.md#see-it-work" target="_blank" rel="noopener noreferrer">Setup help</a></p>
     </section>
 
@@ -218,7 +220,7 @@
     <section class="closer wrap" aria-labelledby="closer-title"><div class="closer-inner"><div><p class="eyebrow">KEEP THE WORK. CHANGE THE AGENT.</p><h2 id="closer-title">Give your next session<br>a head start.</h2><p>Every useful finding deserves a locker.</p></div><a class="btn mint" href="#start">Open your locker</a></div></section>
   </main>
 
-  <footer class="foot wrap"><a class="brand" href="./" aria-label="blob.locker home"><span class="word">blob<i>.</i>locker</span></a><span class="copyright">© 2026 <a href="https://tarnover.com" target="_blank" rel="noopener noreferrer">Tarnover, LLC</a></span><nav aria-label="Footer"><a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">Source</a><a href="{{DOCS_BASE}}/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0</a><a href="{{DOCS_BASE}}/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></nav></footer>
+  <footer class="foot wrap"><a class="brand" href="./" aria-label="blob.locker home"><span class="word">blob<i>.</i>locker</span></a><span class="copyright">© 2026 <a href="https://tarnover.com" target="_blank" rel="noopener noreferrer">Tarnover, LLC</a></span><nav aria-label="Footer"><a href="{{BASE_PATH}}docs/">Docs</a><a href="{{REPO_URL}}" target="_blank" rel="noopener noreferrer">Source</a><a href="{{DOCS_BASE}}/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0</a><a href="{{DOCS_BASE}}/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></nav></footer>
   <script src="site.js" defer></script>
 </body>
 </html>

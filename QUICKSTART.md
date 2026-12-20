@@ -33,6 +33,9 @@ The same text confirms the note carried over. If Blob tools are missing, fully
 quit and reopen the app (Cmd+Q for Claude Desktop on Mac). If it still fails,
 run `blob doctor` in a new terminal. Keep your recovery phrase out of chats.
 
+For handoffs, research, shared guidelines and parallel work, try the
+[copyable prompt recipes](https://blob.locker/docs/#prompt-recipes).
+
 ## Install options
 
 For installation only, use `sh -s -- --no-setup` at the end of the command.

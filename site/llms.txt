@@ -12,6 +12,7 @@ see the quickstart for connection instructions.
 
 ## Getting started
 
+- [User guide and prompt recipes](https://blob.locker/docs/): First note, agent handoffs, research, shared guidelines, decision logs and parallel sessions.
 - [Quickstart](https://raw.githubusercontent.com/tarnover/bloblocker/main/QUICKSTART.md): Install, connect apps, save a first note and read it in another session.
 - [Blob skill](https://raw.githubusercontent.com/tarnover/bloblocker/main/skills/blob/SKILL.md): Agent instructions for saving, checkpointing and resuming work.
 

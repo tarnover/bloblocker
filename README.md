@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/tarnover/bloblocker/actions/workflows/ci.yml"><img src="https://github.com/tarnover/bloblocker/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="CI status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-8b1aff?style=flat" alt="License: Apache-2.0"></a>
-  <a href="https://blob.locker/"><img src="https://img.shields.io/badge/docs-blob.locker-4c9b78?style=flat" alt="Docs: blob.locker"></a>
+  <a href="https://blob.locker/docs/"><img src="https://img.shields.io/badge/docs-blob.locker-4c9b78?style=flat" alt="Docs: blob.locker"></a>
   <a href="#python"><img src="https://img.shields.io/badge/SDK-Python-3776ab?style=flat" alt="SDK: Python"></a>
   <a href="spec/STORAGE.md"><img src="https://img.shields.io/badge/storage-local%20%2B%20S3-416b86?style=flat" alt="Storage: local and S3-compatible"></a>
   <a href="spec/MCP.md"><img src="https://img.shields.io/badge/MCP-5%20tools-8b1aff?style=flat" alt="MCP: 5 tools"></a>
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://blob.locker/">Website</a> · <a href="QUICKSTART.md">Quickstart</a> · <a href="demo/demo.md">Demo</a> · <a href="spec/MCP.md">MCP protocol</a> · <a href="spec/STORAGE.md">Storage</a></strong>
+  <strong><a href="https://blob.locker/">Website</a> · <a href="https://blob.locker/docs/">Docs</a> · <a href="QUICKSTART.md">Quickstart</a> · <a href="demo/demo.md">Demo</a> · <a href="spec/MCP.md">MCP protocol</a> · <a href="spec/STORAGE.md">Storage</a></strong>
 </p>
 
 Start a task in Claude Code. Continue in Codex or any other MCP-compatible agent.
@@ -83,6 +83,7 @@ state = locker.resume('review')
 
 | Topic | Guide |
 |---|---|
+| Prompt recipes | [Handoffs, research and parallel work](https://blob.locker/docs/#prompt-recipes) |
 | Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demo](demo/demo.md) · [Agent skill](skills/blob/SKILL.md) |
 | Storage | [Providers and recovery](spec/STORAGE.md) |
 | Reference | [MCP](spec/MCP.md) · [Storage format](spec/FORMAT.md) · [Design](DECISIONS.md) |
