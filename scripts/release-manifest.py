@@ -10,6 +10,7 @@ import shutil
 TARGETS = ('x86_64-unknown-linux-gnu', 'aarch64-unknown-linux-gnu',
            'x86_64-apple-darwin', 'aarch64-apple-darwin', 'x86_64-pc-windows-msvc')
 ROOT = Path(__file__).resolve().parent.parent
+MSI_NAME = 'blob-x86_64-pc-windows-msvc.msi'
 
 
 def archive_name(target):
@@ -28,8 +29,7 @@ def prepare(directory, version, commit, workflow_ref, run_url):
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Expected a full source commit')
     expected = set()
-    for target in TARGETS:
-        name = archive_name(target)
+    for name in [*(archive_name(target) for target in TARGETS), MSI_NAME]:
         archive = directory / name
         sidecar = directory / (name + '.sha256')
         if not archive.is_file() or not sidecar.is_file():

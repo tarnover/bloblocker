@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="$(var.ProductCode)" Name="blob.locker $(var.ReleaseVersion)" Language="1033"
+           Version="$(var.ProductVersion)" Manufacturer="Tarnover, LLC"
+           UpgradeCode="C33E2E49-DB88-4E97-B2D0-36B52677BD70">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Blob is already installed."
+                  Schedule="afterInstallInitialize" />
+    <MediaTemplate EmbedCab="yes" />
+    <Condition Message="Blob requires 64-bit Windows.">Installed OR VersionNT64</Condition>
+    <Property Id="ARPPRODUCTICON" Value="BlobIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://blob.locker" />
+    <Property Id="ARPHELPLINK" Value="https://blob.locker/docs/" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown" />
+    <Icon Id="BlobIcon" SourceFile="$(var.Stage)\blob.ico" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="UserProgramsFolder" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="blob.locker">
+            <Component Id="BlobExecutable" Guid="B8A47778-5DB6-477F-AF87-D953E02EAF30" Win64="yes">
+              <File Id="BlobExe" Source="$(var.Binary)" Name="blob.exe" />
+              <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Executable" Type="string" Value="[INSTALLFOLDER]blob.exe" KeyPath="yes" />
+              <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+            </Component>
+            <Component Id="BlobSetup" Guid="A21E5149-5861-4466-815D-9B64799BE115" Win64="yes">
+              <File Id="SetupCmd" Source="$(var.Setup)" Name="blob-setup.cmd" />
+              <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Setup" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+            <Component Id="BlobLicense" Guid="A50F3A9F-D29D-49B2-8708-05224F6D6A68" Win64="yes">
+              <File Id="LicenseFile" Source="$(var.Root)\LICENSE" />
+              <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="License" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+            <Component Id="BlobNotice" Guid="16EE260D-7378-4F4F-A541-710CD9F28074" Win64="yes">
+              <File Id="NoticeFile" Source="$(var.Root)\NOTICE" />
+              <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Notice" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+            <Component Id="UserPath" Guid="120970F4-7E60-4BD5-BBC8-22CE5A2677A3" Win64="yes">
+              <Environment Id="BlobUserPath" Name="PATH" Value="[INSTALLFOLDER]" Action="set" Part="first" System="no" />
+              <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Path" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="BlobMenuFolder" Name="blob.locker">
+          <Component Id="BlobShortcuts" Guid="19478142-153D-44C2-B9A2-3BD646CA17DD" Win64="yes">
+            <Shortcut Id="SetupShortcut" Name="Set up Blob" Target="[SystemFolder]cmd.exe"
+                      Arguments="/D /C &quot;&quot;[INSTALLFOLDER]blob-setup.cmd&quot;&quot;"
+                      WorkingDirectory="INSTALLFOLDER" Icon="BlobIcon" />
+            <Shortcut Id="DocsShortcut" Name="Blob documentation" Target="[SystemFolder]rundll32.exe"
+                      Arguments="url.dll,FileProtocolHandler https://blob.locker/docs/" Icon="BlobIcon" />
+            <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />
+            <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Blob" Title="blob.locker" Level="1">
+      <ComponentRef Id="BlobExecutable" />
+      <ComponentRef Id="BlobSetup" />
+      <ComponentRef Id="BlobLicense" />
+      <ComponentRef Id="BlobNotice" />
+      <ComponentRef Id="UserPath" />
+      <ComponentRef Id="BlobShortcuts" />
+    </Feature>
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.Stage)\license.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Open Set up Blob from the Start menu to create a locker and connect your apps. Existing lockers are kept. For upgrades, close agent sessions and stop the daemon first." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Blob setup" />
+    <Property Id="WixShellExecTarget" Value="[#SetupCmd]" />
+    <CustomAction Id="LaunchSetup" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" Return="ignore" />
+    <UI>
+      <UIRef Id="WixUI_Minimal" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchSetup">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
+    </UI>
+  </Product>
+</Wix>

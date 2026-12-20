@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Exercise MSI lifecycle and setup on a disposable Windows CI user profile."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import queue
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import tomllib
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location('package_msi', ROOT / 'scripts/package-msi.py')
+package = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(package)
+
+
+def guided_setup(script, env):
+    from winpty import PtyProcess
+    terminal = PtyProcess.spawn(f'cmd.exe /D /C ""{script}""', env=env, dimensions=(40, 180))
+    chunks = queue.Queue()
+
+    def read():
+        try:
+            while True:
+                chunks.put(terminal.read())
+        except EOFError:
+            chunks.put(None)
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    output = ''
+    deadline = time.monotonic() + 90
+    selected = paused = False
+    answered = set()
+    try:
+        while time.monotonic() < deadline:
+            try:
+                chunk = chunks.get(timeout=.5)
+            except queue.Empty:
+                continue
+            if chunk is None:
+                break
+            output += chunk
+            plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', output)
+            # Answer only the recovery checks for this disposable locker. Never log its words.
+            box = re.search(r'┌[^┘]+┘', plain)
+            words = re.findall(r'[a-z]+', ''.join(re.findall(r'│ (.*?) │', box[0]))) if box else []
+            for match in re.finditer(r'Word #(\d+):', plain):
+                index = int(match[1])
+                if index not in answered:
+                    assert len(words) == 24, 'Recovery phrase was not displayed intact'
+                    terminal.write(words[index - 1] + '\r')
+                    answered.add(index)
+            if 'Choose 1-6:' in plain and not selected:
+                terminal.write('6')
+                selected = True
+            if 'Press any key' in plain and not paused:
+                terminal.write('\r')
+                paused = True
+        else:
+            raise TimeoutError('Guided setup did not finish')
+        assert selected and 'Locker check passed.' in plain, 'Guided setup did not complete'
+        assert 'Hello from Blob' in plain, 'First-use result was not displayed'
+        return re.search(r'Use Blob to read (hello-[0-9-]+\.txt)', plain)[1]
+    finally:
+        terminal.close()
+        reader.join(timeout=5)
+
+
+def main(args):
+    if os.name != 'nt' or not args.allow_install:
+        raise ValueError('Requires Windows and --allow-install on a disposable user profile')
+    import winreg
+    sys.path.insert(0, str(ROOT / 'demo'))
+    from windows import remove_test_entry
+
+    install = Path(os.environ['LOCALAPPDATA']) / 'Programs/blob.locker'
+    menu = Path(os.environ['APPDATA']) / 'Microsoft/Windows/Start Menu/Programs/blob.locker'
+    assert not install.exists() and not menu.exists(), 'Refusing to alter an existing installation'
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Tarnover\BlobLocker\Installer'):
+            raise AssertionError('An MSI installation is already registered')
+    except FileNotFoundError:
+        pass
+    args.logs.mkdir(parents=True, exist_ok=True)
+    source = args.binary.resolve()
+    msi = args.msi.resolve()
+    expected_hash = hashlib.sha256(source.read_bytes()).digest()
+    old_version = '0.0.1'
+    assert tuple(map(int, package.product_version(args.version).split('.'))) > (0, 0, 199)
+
+    def msiexec(operation, archive, label, success=True):
+        # msiexec requires explicit quotes around paths containing spaces.
+        command = f'msiexec.exe {operation} "{archive}" /qn /norestart /L*v "{args.logs.resolve() / (label + ".log")}"'
+        result = subprocess.run(command, timeout=180)
+        assert (result.returncode == 0) if success else (result.returncode in (1603, 1638)), \
+            f'{label}: unexpected MSI exit {result.returncode}; see installer log'
+        if not success:
+            log = (args.logs / (label + '.log')).read_text(encoding='utf-16', errors='replace')
+            if 'A newer version of Blob is already installed.' not in log:
+                log = (args.logs / (label + '.log')).read_text(errors='replace')
+            assert 'A newer version of Blob is already installed.' in log, 'Expected downgrade launch condition'
+
+    def path_parts():
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 'Environment') as key:
+            return [os.path.normcase(os.path.normpath(p)) for p in winreg.QueryValueEx(key, 'Path')[0].split(';') if p]
+
+    before_path = path_parts()
+    own_path = os.path.normcase(os.path.normpath(str(install)))
+    assert own_path not in before_path, 'Refusing to modify a preexisting PATH entry'
+    with tempfile.TemporaryDirectory(prefix='blob-msi-test-') as directory:
+        root = Path(directory)
+        home = root / 'locker space \u2603'
+        env = {**os.environ, 'BLOB_HOME': str(home)}
+        for name in ('BLOB_TOKEN', 'BLOB_MASTER_SECRET', 'BLOB_PASSPHRASE'):
+            env.pop(name, None)
+        older = root / 'older.msi'
+        package.build(source, old_version, older)
+        active = None
+
+        def cli(binary, *arguments):
+            result = subprocess.run([str(binary), *arguments, '--json'], env=env,
+                                    capture_output=True, encoding='utf8', timeout=35)
+            assert result.returncode == 0, f'CLI {arguments[:2]} failed (exit {result.returncode})'
+            return json.loads(result.stdout)
+
+        def stop():
+            if not (home / 'config.toml').exists():
+                return
+            cli(source, 'daemon', 'stop')
+            deadline = time.monotonic() + 10
+            while (home / 'run/daemon.pid').exists():
+                assert time.monotonic() < deadline, 'Daemon did not stop'
+                time.sleep(.1)
+
+        try:
+            active = older
+            msiexec('/i', older, 'install')
+            assert hashlib.sha256((install / 'blob.exe').read_bytes()).digest() == expected_hash
+            assert path_parts().count(own_path) == 1
+            assert (menu / 'Set up Blob.lnk').is_file()
+            assert (menu / 'Blob documentation.lnk').is_file()
+            sentinel = install / 'user-file.txt'
+            sentinel.write_text('keep user files')
+
+            note = guided_setup(install / 'blob-setup.cmd', env)
+            settings = tomllib.loads((home / 'config.toml').read_text(encoding='utf8'))
+            assert settings['secret_mode'] == 'keyring', 'Expected native Credential Manager storage'
+            assert cli(source, 'get', 'getting-started/' + note)['content'].strip() == 'Hello from Blob'
+            config = root / 'client/config.json'
+            cli(install / 'blob.exe', 'connect', 'claude-desktop', '--config-file', str(config))
+            saved_config = config.read_bytes()
+            saved_locker = (home / 'config.toml').read_bytes()
+            stop()
+            print('PASS: per-user install, PATH, shortcuts, guided initialization and client setup')
+
+            # Force replacement of an unversioned executable during major upgrade.
+            (install / 'blob.exe').write_bytes(b'old installation fixture')
+            msiexec('/i', msi, 'upgrade')
+            active = msi
+            assert hashlib.sha256((install / 'blob.exe').read_bytes()).digest() == expected_hash
+            assert path_parts().count(own_path) == 1
+            assert (home / 'config.toml').read_bytes() == saved_locker
+            assert config.read_bytes() == saved_config
+            assert cli(install / 'blob.exe', 'get', 'getting-started/' + note)['content'].strip() == 'Hello from Blob'
+            stop()
+            print('PASS: upgrade replaces the binary and preserves lockers, credentials and client settings')
+
+            (install / 'blob-setup.cmd').unlink()
+            msiexec('/fa', msi, 'repair')
+            assert (install / 'blob-setup.cmd').is_file()
+            assert path_parts().count(own_path) == 1
+            msiexec('/i', older, 'downgrade', success=False)
+            assert hashlib.sha256((install / 'blob.exe').read_bytes()).digest() == expected_hash
+            # Existing-locker setup must also succeed without asking for another phrase.
+            guided_setup(install / 'blob-setup.cmd', env)
+            stop()
+            print('PASS: repair, downgrade rejection and setup with an existing locker')
+
+            msiexec('/x', msi, 'uninstall')
+            active = None
+            assert not (install / 'blob.exe').exists() and not (install / 'blob-setup.cmd').exists()
+            assert not menu.exists()
+            assert path_parts() == before_path
+            assert sentinel.read_text() == 'keep user files'
+            assert config.read_bytes() == saved_config
+            assert (home / 'config.toml').read_bytes() == saved_locker
+            assert cli(source, 'get', 'getting-started/' + note)['content'].strip() == 'Hello from Blob'
+            print('PASS: uninstall removes installed files and PATH while retaining user data and credentials')
+        finally:
+            stop()
+            if active is not None:
+                msiexec('/x', active, 'cleanup')
+            if (home / 'config.toml').exists():
+                settings = tomllib.loads((home / 'config.toml').read_text(encoding='utf8'))
+                if settings['secret_mode'] == 'keyring':
+                    remove_test_entry(settings['locker_id'])
+                    remove_test_entry((home / 'admin.keyring').read_text())
+            sentinel = install / 'user-file.txt'
+            if sentinel.exists():
+                sentinel.unlink()
+            if install.exists():
+                install.rmdir()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--msi', type=Path, default=ROOT / 'dist' / package.MSI_NAME)
+    parser.add_argument('--binary', type=Path, required=True)
+    parser.add_argument('--version', default=tomllib.loads((ROOT / 'Cargo.toml').read_text())['workspace']['package']['version'])
+    parser.add_argument('--logs', type=Path, default=ROOT / 'msi-logs')
+    parser.add_argument('--allow-install', action='store_true')
+    main(parser.parse_args())

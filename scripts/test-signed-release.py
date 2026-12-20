@@ -17,6 +17,25 @@ spec = importlib.util.spec_from_file_location('release_manifest', ROOT / 'script
 manifest = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manifest)
 TAG = 'v0.1.0'
+spec = importlib.util.spec_from_file_location('package_msi', ROOT / 'scripts/package-msi.py')
+msi = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(msi)
+
+
+class MsiVersionTests(unittest.TestCase):
+    def test_release_order_matches_msi_three_field_comparison(self):
+        versions = ['0.0.1', '0.1.0-rc.1', '0.1.0-rc.2', '0.1.0-rc.98',
+                    '0.1.0', '0.1.1-rc.1', '0.1.1', '0.2.0', '1.0.0']
+        encoded = [tuple(map(int, msi.product_version(v).split('.'))) for v in versions]
+        self.assertEqual(encoded, sorted(set(encoded)))
+        self.assertEqual(msi.product_version('v0.1.0'), msi.product_version('0.1.0'))
+
+    def test_msi_limits_and_unsupported_tags_fail_early(self):
+        self.assertEqual(msi.product_version('255.255.654'), '255.255.65499')
+        for version in ['256.0.0', '0.256.0', '0.0.655', '0.1.0-rc.0',
+                        '0.1.0-rc.99', '0.1.0-beta.1', '0.1', '0.1.0+build']:
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                msi.product_version(version)
 
 
 class ManifestTests(unittest.TestCase):
@@ -24,8 +43,8 @@ class ManifestTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='blob-manifest-')
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        for target in manifest.TARGETS:
-            archive = self.root / manifest.archive_name(target)
+        for name in [*(manifest.archive_name(target) for target in manifest.TARGETS), manifest.MSI_NAME]:
+            archive = self.root / name
             archive.write_bytes(b'release fixture')
             archive.with_name(archive.name + '.sha256').write_text(manifest.digest(archive) + '  ' + archive.name + '\n')
         for target in ('manylinux_2_28_x86_64', 'manylinux_2_28_aarch64', 'macosx_11_0_universal2', 'win_amd64'):
@@ -39,11 +58,22 @@ class ManifestTests(unittest.TestCase):
     def test_complete_manifest_binds_every_payload(self):
         self.prepare()
         lines = [line.split() for line in (self.root / 'SHA256SUMS').read_text().splitlines()]
-        self.assertEqual(len(lines), 17)
+        self.assertEqual(len(lines), 19)
         for digest, name in lines:
             self.assertEqual(digest, manifest.digest(self.root / name))
         self.assertIn('install-github-release.sh', [line[1] for line in lines])
         self.assertIn('release.json', [line[1] for line in lines])
+        self.assertIn(msi.MSI_NAME, [line[1] for line in lines])
+
+    def test_missing_msi_is_rejected(self):
+        (self.root / msi.MSI_NAME).unlink()
+        with self.assertRaisesRegex(ValueError, 'Missing archive'):
+            self.prepare()
+
+    def test_modified_msi_is_rejected(self):
+        (self.root / msi.MSI_NAME).write_bytes(b'changed')
+        with self.assertRaisesRegex(ValueError, 'Checksum mismatch'):
+            self.prepare()
 
     def test_missing_windows_zip_is_rejected(self):
         (self.root / 'blob-x86_64-pc-windows-msvc.zip').unlink()
