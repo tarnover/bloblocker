@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -14,6 +15,7 @@ import uuid
 ROOT = Path(__file__).resolve().parent.parent
 MSI_NAME = 'blob-x86_64-pc-windows-msvc.msi'
 PRODUCT_NAMESPACE = uuid.UUID('c33e2e49-db88-4e97-b2d0-36b52677bd70')
+POWERSHELL = shutil.which('pwsh.exe') or 'powershell.exe'
 
 
 def product_version(version):
@@ -51,7 +53,7 @@ def build(binary, version, output):
     runtime = max(runtimes, key=lambda p: tuple(map(int, re.findall(r'\d+', p.parents[2].name))))
     # Redistribute only Microsoft's signed application-local runtime from MSVC.
     quoted_runtime = str(runtime).replace("'", "''")
-    subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+    subprocess.run([POWERSHELL, '-NoProfile', '-NonInteractive', '-Command',
                     f"$s = Get-AuthenticodeSignature -LiteralPath '{quoted_runtime}'; "
                     "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { exit 1 }"], check=True)
     output.parent.mkdir(parents=True, exist_ok=True)

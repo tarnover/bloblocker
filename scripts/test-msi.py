@@ -131,7 +131,7 @@ def main(args):
             return json.loads(result.stdout)
 
         def stop():
-            if not (home / 'config.toml').exists():
+            if not (home / 'run/daemon.pid').exists():
                 return
             cli(source, 'daemon', 'stop')
             deadline = time.monotonic() + 10
@@ -140,8 +140,8 @@ def main(args):
                 time.sleep(.1)
 
         try:
-            active = older
             msiexec('/i', older, 'install')
+            active = older
             assert hashlib.sha256((install / 'blob.exe').read_bytes()).digest() == expected_hash
             assert (install / 'vcruntime140.dll').is_file(), 'App-local Visual C++ runtime is missing'
             assert path_parts().count(own_path) == 1
@@ -153,6 +153,12 @@ def main(args):
             note = guided_setup(install / 'blob-setup.cmd', env)
             settings = tomllib.loads((home / 'config.toml').read_text(encoding='utf8'))
             assert settings['secret_mode'] == 'keyring', 'Expected native Credential Manager storage'
+            daemon_pid = int((home / 'run/daemon.pid').read_text())
+            loaded_runtime = subprocess.check_output([
+                package.POWERSHELL, '-NoProfile', '-NonInteractive', '-Command',
+                f"(Get-Process -Id {daemon_pid}).Modules | Where-Object {{ $_.ModuleName -ieq 'vcruntime140.dll' }} | Select-Object -ExpandProperty FileName"
+            ], text=True).strip()
+            assert Path(loaded_runtime).samefile(install / 'vcruntime140.dll'), 'Daemon did not load the bundled runtime'
             assert cli(source, 'get', 'getting-started/' + note)['content'].strip() == 'Hello from Blob'
             config = root / 'client/config.json'
             cli(install / 'blob.exe', 'connect', 'claude-desktop', '--config-file', str(config))
