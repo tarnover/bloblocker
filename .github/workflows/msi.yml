@@ -2,9 +2,9 @@ name: Windows installer
 
 on:
   push:
-    paths: ['packaging/windows/**', 'scripts/package-msi.py', 'scripts/test-msi.py', '.github/workflows/msi.yml']
+    paths: ['packaging/windows/**', 'scripts/package-msi.py', 'scripts/windows_runtime.py', 'scripts/test-msi.py', '.github/workflows/msi.yml']
   pull_request:
-    paths: ['packaging/windows/**', 'scripts/package-msi.py', 'scripts/test-msi.py', '.github/workflows/msi.yml']
+    paths: ['packaging/windows/**', 'scripts/package-msi.py', 'scripts/windows_runtime.py', 'scripts/test-msi.py', '.github/workflows/msi.yml']
   workflow_dispatch:
 
 permissions:

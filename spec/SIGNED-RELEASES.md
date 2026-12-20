@@ -51,7 +51,9 @@ from Start. Open a new terminal to use `blob`. The install directory is
 `%LOCALAPPDATA%\Programs\blob.locker`. Cosign verification is provided; Windows
 publisher signing (Authenticode) is not yet configured.
 
-**ZIP:** add its directory to your user PATH, then run `blob init` once and
+**ZIP:** extract the whole archive and keep `vcruntime140.dll` beside `blob.exe`.
+ZIPs through v0.1.1 omit this DLL and require the Microsoft Visual C++ x64
+Redistributable on the machine. Add the ZIP directory to your user PATH, then run `blob init` once and
 [connect your apps](../QUICKSTART.md#connect-more-apps). If switching to MSI, reconnect
 your apps so they use the new executable path; remove the old ZIP directory from PATH.
 
@@ -77,6 +79,7 @@ Remove-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersio
 Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\Blob\blob.exe')
 ```
 
+If the ZIP included `vcruntime140.dll`, remove that copy from the same directory.
 Remove the PATH entry if added. Keep the locker (default `$HOME\.blob`),
 its Credential Manager entries and any external storage. Upgrading or
 removing the executable leaves them intact.

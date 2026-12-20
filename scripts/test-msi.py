@@ -80,7 +80,7 @@ def main(args):
         raise ValueError('Requires Windows and --allow-install on a disposable user profile')
     import winreg
     sys.path.insert(0, str(ROOT / 'demo'))
-    from windows import remove_test_entry
+    from windows import check_bundled_runtime, remove_test_entry
 
     install = Path(os.environ['LOCALAPPDATA']) / 'Programs/blob.locker'
     menu = Path(os.environ['APPDATA']) / 'Microsoft/Windows/Start Menu/Programs/blob.locker'
@@ -154,12 +154,7 @@ def main(args):
             note = guided_setup(install / 'blob-setup.cmd', env)
             settings = tomllib.loads((home / 'config.toml').read_text(encoding='utf8'))
             assert settings['secret_mode'] == 'keyring', 'Expected native Credential Manager storage'
-            daemon_pid = int((home / 'run/daemon.pid').read_text())
-            loaded_runtime = subprocess.check_output([
-                package.POWERSHELL, '-NoProfile', '-NonInteractive', '-Command',
-                f"(Get-Process -Id {daemon_pid}).Modules | Where-Object {{ $_.ModuleName -ieq 'vcruntime140.dll' }} | Select-Object -ExpandProperty FileName"
-            ], text=True).strip()
-            assert Path(loaded_runtime).samefile(install / 'vcruntime140.dll'), 'Daemon did not load the bundled runtime'
+            check_bundled_runtime(home, install)
             assert cli(source, 'get', 'getting-started/' + note)['content'].strip() == 'Hello from Blob'
             config = root / 'client/config.json'
             cli(install / 'blob.exe', 'connect', 'claude-desktop', '--config-file', str(config))

@@ -115,7 +115,7 @@ jobs:
           python -m pip install pywinpty==3.1.2
           if ($LASTEXITCODE -ne 0) { throw 'Terminal dependency installation failed' }
           $env:BLOB_BINARY = "$env:RUNNER_TEMP/blob-install/blob.exe"
-          python -X utf8 demo/e2e.py
+          python -X utf8 demo/e2e.py --windows-zip
           if ($LASTEXITCODE -ne 0) { throw 'Windows acceptance checks failed' }
           python -X utf8 scripts/test-msi.py --binary target/release/blob.exe --version "$env:RELEASE_VERSION" --allow-install
           if ($LASTEXITCODE -ne 0) { throw 'MSI lifecycle checks failed' }
