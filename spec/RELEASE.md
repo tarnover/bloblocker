@@ -1,19 +1,12 @@
-# blob.locker v0.1.0-rc.2
+# blob.locker v0.1.0-rc.3
 
-Security and reliability update.
+- Native Windows CLI, daemon and MCP support, with signed ZIP downloads.
+- Fix macOS socket limits and startup for multiple lockers.
+- Add SchemaPin-signed tools for Symbiont.
+- Add authenticated catalogues and freshness checkpoints; improve initialization and concurrent writes.
 
-- Authenticate namespace keys, with migration for existing lockers.
-- Preserve append-only history and harden downloads, exports and credentials.
-- Narrow default agent permissions and improve macOS path handling.
-
-For existing lockers, pause all clients, back up trusted storage, upgrade every
-device and restart its daemon. Then run:
-
-```sh
-blob doctor --migrate-namespace-keys
-```
-
-Index freshness and listing completeness remain open; this is a release candidate.
+Existing lockers: back up storage, upgrade every device, then follow the
+[storage migration](https://github.com/tarnover/bloblocker/blob/main/spec/STORAGE.md#upgrade-an-older-locker).
 
 [Install and verify](https://github.com/tarnover/bloblocker/blob/main/spec/SIGNED-RELEASES.md)
 · [Quickstart](https://github.com/tarnover/bloblocker/blob/main/QUICKSTART.md)

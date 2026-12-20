@@ -14,6 +14,8 @@ creates a local locker if needed and connects your clients. Existing lockers
 are kept. Setup saves and reads a small test note, then shows a prompt for your
 connected app and the exact result to expect. Open a new terminal to use `blob`.
 
+On Windows 11 x64, follow the [signed ZIP installation](spec/SIGNED-RELEASES.md#windows-11-x64).
+
 ## See it work
 
 Fully restart a connected app and open a new chat. Paste this into the app:
@@ -119,9 +121,8 @@ clients can use `blob connect print` and [the skill](skills/blob/SKILL.md).
 
 ### Symbiont
 
-Symbiont supports Blob through stdio MCP with SchemaPin verification. Until the
-next release, use a [source build](#install-options). Initialize a locker if needed,
-then generate the connection settings:
+Symbiont supports Blob through stdio MCP with SchemaPin verification in
+v0.1.0-rc.3 and later. Initialize a locker if needed, then generate the connection settings:
 
 ```sh
 blob connect print

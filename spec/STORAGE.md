@@ -79,8 +79,7 @@ snapshot. A phrase alone cannot tell whether storage returned the newest data.
 
 ## Upgrade an older locker
 
-Catalogue migration and freshness checkpoints require a source build until the
-next release.
+Catalogue migration and freshness checkpoints require v0.1.0-rc.3 or later.
 
 Upgrade every client, pause writers and GC on every device, and keep a full backup.
 On a device with trusted storage and its existing cache, run:
