@@ -35,7 +35,7 @@ def guided_setup(script, env):
 
     reader = threading.Thread(target=read, daemon=True)
     reader.start()
-    output = ''
+    output = plain = ''
     deadline = time.monotonic() + 90
     selected = paused = False
     answered = set()
@@ -51,7 +51,7 @@ def guided_setup(script, env):
             plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', output)
             # Answer only the recovery checks for this disposable locker. Never log its words.
             box = re.search(r'┌[^┘]+┘', plain)
-            words = re.findall(r'[a-z]+', ''.join(re.findall(r'│ (.*?) │', box[0]))) if box else []
+            words = re.findall(r'[a-z]+', ' '.join(re.findall(r'│ (.*?) │', box[0]))) if box else []
             for match in re.finditer(r'Word #(\d+):', plain):
                 index = int(match[1])
                 if index not in answered:

@@ -1,0 +1,64 @@
+name: Windows installer
+
+on:
+  push:
+    paths: ['packaging/windows/**', 'scripts/package-msi.py', 'scripts/test-msi.py', '.github/workflows/msi.yml']
+  pull_request:
+    paths: ['packaging/windows/**', 'scripts/package-msi.py', 'scripts/test-msi.py', '.github/workflows/msi.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: msi-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4, Cosign v3.1.5
+      # Fast packaging feedback without recompiling Rust. CI and the release
+      # workflow also exercise the MSI with the freshly built source binary.
+      - name: Verify the published Windows fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'v0.1.0'
+          $base = "https://github.com/tarnover/bloblocker/releases/download/$tag"
+          $zip = 'blob-x86_64-pc-windows-msvc.zip'
+          New-Item -ItemType Directory fixture | Out-Null
+          foreach ($name in 'SHA256SUMS','SHA256SUMS.sigstore.json',$zip) {
+            Invoke-WebRequest "$base/$name" -OutFile "fixture/$name"
+          }
+          $manifest = 'fixture/SHA256SUMS'
+          $identity = "https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/$tag"
+          cosign verify-blob --bundle "$manifest.sigstore.json" --certificate-identity $identity --certificate-oidc-issuer https://token.actions.githubusercontent.com $manifest
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture signature verification failed' }
+          $lines = @(Get-Content $manifest | Where-Object { $_.EndsWith("  $zip") })
+          if ($lines.Count -ne 1 -or $lines[0] -ne "$((Get-FileHash "fixture/$zip" -Algorithm SHA256).Hash)  $zip") { throw 'Fixture checksum failed' }
+          Expand-Archive "fixture/$zip" fixture/bin
+      - run: python -m pip install pywinpty==3.1.2
+      - name: Build MSI
+        run: python scripts/package-msi.py --binary fixture/bin/blob.exe
+      - name: Test native installer lifecycle
+        run: python scripts/test-msi.py --binary fixture/bin/blob.exe --allow-install
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-installer-fixture
+          path: |
+            dist/*.msi*
+            msi-logs/*.log
+          if-no-files-found: ignore
+          retention-days: 7

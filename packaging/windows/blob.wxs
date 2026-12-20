@@ -68,7 +68,7 @@
     </Feature>
 
     <WixVariable Id="WixUILicenseRtf" Value="$(var.Stage)\license.rtf" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Open Set up Blob from the Start menu to create a locker and connect your apps. Existing lockers are kept. For upgrades, close agent sessions and stop the daemon first." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Open Set up Blob from Start to create a locker and connect your apps. Existing lockers are kept." />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Blob setup" />
     <Property Id="WixShellExecTarget" Value="[#SetupCmd]" />
     <CustomAction Id="LaunchSetup" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" Return="ignore" />

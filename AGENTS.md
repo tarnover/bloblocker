@@ -9,6 +9,7 @@ This file guides changes to this repository.
 - `crates/`: CLI, daemon, MCP, storage and encryption implementation.
 - `python/`: SDK and tests. `demo/`: CLI/MCP acceptance checks.
 - `scripts/install-github-release.sh`: installer source, published as `/install.sh`.
+- `packaging/windows/`: MSI source and guided setup; see its README for native checks.
 - `site/`: website source; build with `scripts/build-site.py` and validate with
   `scripts/check-site.py`. Build into a fresh temporary directory, not `site/`.
 - `docs-theme/` and `zensical.toml`: reference page theme and navigation. Install
@@ -26,6 +27,7 @@ This file guides changes to this repository.
 - For installer changes, run `shellcheck scripts/install-github-release.sh`,
   `python3 scripts/test-signed-release.py` and `python3 scripts/test-setup.py`.
   The Installer workflow checks published binaries on Intel/ARM macOS and Linux.
+  Windows CI checks MSI setup, upgrade, repair and uninstall with disposable lockers.
 - For website changes, build and check the generated site, then inspect the
   changed layout on desktop and mobile. Keep the hosted installer identical to
   its tested source.
