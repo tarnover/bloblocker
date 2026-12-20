@@ -3,9 +3,9 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', 'scripts/test-setup.py', 'scripts/test-signed-release.py', 'scripts/check-setup-release.py', '.github/workflows/setup.yml', '.github/workflows/pages.yml']
+    paths: ['site/**', 'docs-theme/**', 'zensical.toml', 'requirements-docs.txt', 'QUICKSTART.md', 'SECURITY.md', 'spec/**', 'skills/blob/SKILL.md', 'scripts/site_docs.py', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', 'scripts/test-setup.py', 'scripts/test-signed-release.py', 'scripts/check-setup-release.py', '.github/workflows/setup.yml', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['site/**', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', 'scripts/test-setup.py', 'scripts/test-signed-release.py', 'scripts/check-setup-release.py', '.github/workflows/setup.yml', '.github/workflows/pages.yml']
+    paths: ['site/**', 'docs-theme/**', 'zensical.toml', 'requirements-docs.txt', 'QUICKSTART.md', 'SECURITY.md', 'spec/**', 'skills/blob/SKILL.md', 'scripts/site_docs.py', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', 'scripts/test-setup.py', 'scripts/test-signed-release.py', 'scripts/check-setup-release.py', '.github/workflows/setup.yml', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,8 @@ jobs:
           python-version: '3.12'
       - uses: actions/configure-pages@v5
         id: pages
+      - name: Install docs builder
+        run: python3 -m pip install -r requirements-docs.txt
       - name: Build static site
         env:
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}

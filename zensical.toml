@@ -1,0 +1,73 @@
+[project]
+site_name = "blob.locker docs"
+site_url = "https://blob.locker/docs/"
+site_description = "Set up Blob, connect your agents, and keep their files and task checkpoints together."
+site_author = "Tarnover, LLC"
+copyright = '© 2026 <a href="https://tarnover.com" target="_blank" rel="noopener noreferrer">Tarnover, LLC</a>'
+repo_url = "https://github.com/tarnover/bloblocker"
+repo_name = "tarnover/bloblocker"
+edit_uri = ""
+docs_dir = "docs"
+site_dir = "dist/docs"
+nav = [
+  {"Field guide & prompts" = "/docs/"},
+  {"Get started" = [
+    {"Setup & connections" = "quickstart.md"},
+    {"Storage & recovery" = "storage.md"},
+    {"Agent skill" = "agent-skill.md"},
+  ]},
+  {"Reference" = [
+    {"MCP tools" = "mcp.md"},
+    {"Storage format" = "format.md"},
+    {"Performance" = "performance.md"},
+  ]},
+  {"Trust & releases" = [
+    {"Signed releases" = "signed-releases.md"},
+    {"Security & privacy" = "security.md"},
+    {"Verification" = "verification.md"},
+  ]},
+  {"blob.locker" = "/"},
+]
+extra_css = ["stylesheets/blob.css"]
+extra_javascript = ["javascripts/blob.js"]
+
+[project.theme]
+language = "en"
+variant = "modern"
+font = false
+logo = "assets/blob-icon.png"
+favicon = "assets/blob-favicon.png"
+custom_dir = "docs-theme/overrides"
+features = ["navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy"]
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[project.extra]
+homepage = "/"
+guide_url = "/docs/"
+social_url = "https://blob.locker/images/social-collaboration.png"
+social_width = 1200
+social_height = 630
+generator = false
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/tarnover/bloblocker"
+name = "Star Blob on GitHub"
+
+[[project.extra.social]]
+icon = "fontawesome/solid/globe"
+link = "https://blob.locker"
+name = "blob.locker"

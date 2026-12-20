@@ -1,14 +1,17 @@
 # blob.locker website
 
 Static HTML, CSS and JavaScript in `site/`, deployed to <https://blob.locker>.
-The user guide and prompt recipes live in `docs/index.html`, served at `/docs/`.
-Fonts are self-hosted; their licenses are in `fonts/`.
+The user guide and prompt recipes live in `site/docs/index.html`, served at `/docs/`.
+Its reference pages use Zensical with the Blob theme in `docs-theme/`.
+The build renders the existing quickstart, skill, security policy and specs;
+edit those originals, not generated copies. Fonts are self-hosted.
 
 ## Preview
 
 From the repository root:
 
 ```sh
+python3 -m pip install -r requirements-docs.txt
 preview=$(mktemp -d)
 python3 scripts/build-site.py --output "$preview" --site-url https://blob.locker
 python3 scripts/check-site.py "$preview"
@@ -17,7 +20,9 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory "$preview"
 
 Open `http://127.0.0.1:4173`. Rebuild into a fresh directory after edits; the
 builder refuses nonempty output. Serve the generated site, not `site/` directly.
-The checker covers nested pages, cross-page anchors, metadata and the sitemap.
+The checker covers nested pages, cross-page anchors, search, metadata and the sitemap.
+`zensical.toml` controls reference navigation; `scripts/site_docs.py` maps source
+files to hosted pages. The builder stages them in a temporary directory.
 
 ## GitHub Pages
 

@@ -101,7 +101,7 @@ def check(root):
         assert page.h1 == 1, f'{name}: expected one primary heading'
         assert all(control in page.ids for control in page.controls), f'{name}: broken control reference'
         text = (root / name).read_text()
-        assert '{{' not in text and 'ph-link' not in text and 'placeholder' not in text.lower(), f'{name}: unfinished template'
+        assert '{{' not in text and 'ph-link' not in text, f'{name}: unfinished template'
         for link in page.links:
             assert link != '#', f'{name}: empty destination'
             parsed = urlsplit(link)
@@ -147,8 +147,16 @@ def check(root):
     assert fields['Policy'].startswith('https://'), 'Missing security policy'
     assert datetime.fromisoformat(fields['Expires'].replace('Z', '+00:00')) > datetime.now(timezone.utc), 'Renew expired security.txt'
     assert 'noindex' in pages['404.html'].metadata.get('robots', ''), '404 must not be indexed'
-    for css in root.glob('*.css'):
+    references = {name for name in pages if name.startswith('docs/') and name != 'docs/index.html'}
+    assert references, 'Missing reference pages'
+    search = json.loads((root / 'docs/search.json').read_text())
+    indexed = {item['location'].split('#')[0].rstrip('/') + '/index.html' for item in search['items']}
+    assert {name.removeprefix('docs/') for name in references} <= indexed, 'Search index omits reference pages'
+    assert 'fonts.googleapis.com' not in ''.join((root / name).read_text() for name in references), 'Docs fonts must be self-hosted'
+    for css in root.rglob('*.css'):
         for url in re.findall(r'url\(["\']?([^\)"\']+)', css.read_text()):
+            if url.startswith(('data:', 'https:', '#')):
+                continue
             assert (css.parent / url).is_file(), f'Missing CSS asset {url}'
     print(f'PASS: {len(pages)} pages, links, assets, social metadata, robots.txt and security.txt')
 

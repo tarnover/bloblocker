@@ -11,6 +11,8 @@ This file guides changes to this repository.
 - `scripts/install-github-release.sh`: installer source, published as `/install.sh`.
 - `site/`: website source; build with `scripts/build-site.py` and validate with
   `scripts/check-site.py`. Build into a fresh temporary directory, not `site/`.
+- `docs-theme/` and `zensical.toml`: reference page theme and navigation. Install
+  `requirements-docs.txt` before building; edit the original Markdown sources.
 - `spec/`: protocols and verification records. `formal/`: models and their evidence.
 
 ## Changes and checks

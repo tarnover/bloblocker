@@ -1,0 +1,62 @@
+/* Symbiont's Zensical layout, with Blob's self-hosted fonts and palette. */
+@font-face { font-family: Outfit; font-weight: 400; font-display: swap; src: url(../fonts/outfit-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 600; font-display: swap; src: url(../fonts/outfit-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Outfit; font-weight: 800; font-display: swap; src: url(../fonts/outfit-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url(../fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 600; font-display: swap; src: url(../fonts/jetbrains-mono-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  --md-text-font: "Outfit";
+  --md-code-font: "JetBrains Mono";
+  --blob-mint: #8fedb9;
+}
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #16121e;
+  --md-default-fg-color: #f8f4ff;
+  --md-default-fg-color--light: #bfb5cf;
+  --md-default-fg-color--lighter: #82768f;
+  --md-default-fg-color--lightest: #41364e;
+  --md-primary-fg-color: #b882ff;
+  --md-primary-fg-color--light: #cda6ff;
+  --md-primary-fg-color--dark: #8120f5;
+  --md-primary-bg-color: #16121e;
+  --md-accent-fg-color: #8fedb9;
+  --md-accent-fg-color--transparent: #8fedb91a;
+  --md-typeset-a-color: #b882ff;
+  --md-code-bg-color: #231d2d;
+  --md-code-fg-color: #f8f4ff;
+  --md-footer-bg-color: #110e17;
+  --md-footer-bg-color--dark: #110e17;
+}
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #fbf9f2;
+  --md-default-fg-color: #121016;
+  --md-default-fg-color--light: #5b5764;
+  --md-default-fg-color--lighter: #817789;
+  --md-default-fg-color--lightest: #dedbd6;
+  --md-primary-fg-color: #7121d5;
+  --md-primary-fg-color--light: #8120f5;
+  --md-primary-fg-color--dark: #5511a6;
+  --md-primary-bg-color: #fff;
+  --md-accent-fg-color: #5511a6;
+  --md-accent-fg-color--transparent: #8120f514;
+  --md-typeset-a-color: #7121d5;
+  --md-code-bg-color: #f0ece4;
+  --md-code-fg-color: #121016;
+  --md-footer-bg-color: #21172f;
+  --md-footer-bg-color--dark: #16121e;
+}
+::selection { background: #8fedb9; color: #121016; }
+.md-header { border-bottom: 1px solid var(--md-default-fg-color--lightest); }
+.md-header__button.md-logo img { width: 2rem; height: 2rem; }
+.md-header__topic:first-child { font-weight: 800; letter-spacing: -.035em; }
+.md-typeset h1 { color: var(--md-default-fg-color); font-weight: 800; letter-spacing: -.04em; line-height: 1.15; }
+.md-typeset h2, .md-typeset h3 { font-weight: 600; letter-spacing: -.02em; }
+.md-typeset { line-height: 1.7; }
+.md-typeset pre > code { border: 1px solid var(--md-default-fg-color--lightest); border-radius: .4rem; }
+.md-typeset blockquote { border-left: .2rem solid var(--blob-mint); color: var(--md-default-fg-color); }
+.md-typeset a:hover { text-decoration: underline; text-underline-offset: .15em; }
+.blob-guide-link, .blob-source { font-size: .7rem; }
+.blob-guide-link { margin: 0 0 1.5rem; }
+.blob-source { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--md-default-fg-color--lightest); }
+.md-search__form { border: 1px solid var(--md-default-fg-color--lightest); }

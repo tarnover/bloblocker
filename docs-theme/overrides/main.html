@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {% if page and page.meta %}
+    {% set title = page.meta.title ~ " · blob.locker" %}
+    {% set description = page.meta.description %}
+    <meta name="keywords" content="Blob docs, agent handoffs, MCP, shared context, encrypted storage">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="blob.locker">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ page.canonical_url }}">
+    <meta property="og:image" content="{{ config.extra.social_url }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="{{ config.extra.social_width }}">
+    <meta property="og:image:height" content="{{ config.extra.social_height }}">
+    <meta property="og:image:alt" content="blob.locker: Different agents. Shared progress.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <meta name="twitter:image" content="{{ config.extra.social_url }}">
+    <meta name="twitter:image:alt" content="blob.locker: Different agents. Shared progress.">
+    <script type="application/ld+json">{{ {
+      "@context": "https://schema.org", "@type": "TechArticle",
+      "headline": title, "description": description,
+      "url": page.canonical_url, "image": config.extra.social_url,
+      "author": {"@type": "Organization", "name": "Tarnover, LLC", "url": "https://tarnover.com"}
+    } | tojson }}</script>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <p class="blob-guide-link"><a href="{{ config.extra.guide_url }}">← Field guide &amp; prompt recipes</a></p>
+  {{ super() }}
+  {% if page.meta.source_path %}
+    <p class="blob-source"><a href="{{ config.repo_url }}/edit/main/{{ page.meta.source_path }}" target="_blank" rel="noopener noreferrer">Edit this page on GitHub</a></p>
+  {% endif %}
+{% endblock %}

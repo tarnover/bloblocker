@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the static site for GitHub project Pages or a custom domain. No dependencies."""
+"""Render the website and Zensical references for GitHub Pages or a custom domain."""
 import argparse
 import html
 import hashlib
@@ -8,6 +8,7 @@ import re
 import shutil
 import struct
 from urllib.parse import urlsplit
+from site_docs import build_docs, hosted_links
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -30,6 +31,7 @@ def build(output, repository, site_url, base_path):
         raise ValueError('Base path must start and end with /, using simple path segments')
     if any(part in ('.', '..') for part in base_path.split('/')):
         raise ValueError('Base path cannot contain dot segments')
+    site_url = site_url or 'https://blob.locker' + base_path.rstrip('/')
     if site_url and urlsplit(site_url).path.rstrip('/') != base_path.rstrip('/'):
         raise ValueError('Site URL path must match the base path')
     social_path = 'images/social-collaboration.png'
@@ -62,7 +64,7 @@ def build(output, repository, site_url, base_path):
                 'PAGE_URL': html.escape(page_url, quote=True),
                 'CANONICAL': '<link rel="canonical" href="' + html.escape(page_url, quote=True) + '">' if site_url else '',
             }
-            content = path.read_text()
+            content = hosted_links(path.read_text(), base_path)
             for name, value in page_values.items():
                 content = content.replace('{{' + name + '}}', value)
             if re.search(r'\{\{[^}]+\}\}', content):
@@ -73,6 +75,7 @@ def build(output, repository, site_url, base_path):
         elif path.name != 'README.md':
             shutil.copy2(path, target)
     shutil.copy2(ROOT / 'scripts/install-github-release.sh', output / 'install.sh')
+    sitemap_urls.extend(build_docs(output, repository, site_url, base_path, (social_width, social_height)))
     if site_url:
         with (output / 'robots.txt').open('a') as robots:
             robots.write('Sitemap: ' + site_url + '/sitemap.xml\n')
