@@ -29,31 +29,44 @@ def cli(home, *args, data=""):
     return json.loads(result.stdout)
 
 
-def keychain(action, locker_id):
+def keychain(action, account):
     # Match both attributes of this new locker. Never ask security for the password.
-    if not re.fullmatch(r"[0-9a-f]{32}", locker_id):
-        raise ValueError("Invalid test locker ID")
+    if not re.fullmatch(r"(?:admin:)?[0-9a-f]{32}", account):
+        raise ValueError("Invalid test Keychain account")
     return subprocess.run(["/usr/bin/security", action + "-generic-password",
-                           "-s", "blob.locker", "-a", locker_id],
+                           "-s", "blob.locker", "-a", account],
                           capture_output=True, timeout=15).returncode
+
+
+def remove_entry(account):
+    # security returns the low byte of errSecItemNotFound (-25300).
+    missing = 44
+    status = keychain("find", account)
+    if status == missing:
+        return
+    if status or keychain("delete", account) or keychain("find", account) != missing:
+        raise RuntimeError("Could not verify removal of the test Keychain entry")
 
 
 def remove_key(home):
     # init can write the config and then fail while starting the daemon.
     config = home / "config.toml"
-    if not config.exists():
-        return
-    settings = tomllib.loads(config.read_text())
-    if settings["secret_mode"] != "keyring":
-        return
-    locker_id = settings["locker_id"]
-    # security returns the low byte of errSecItemNotFound (-25300).
-    missing = 44
-    status = keychain("find", locker_id)
-    if status == missing:
-        return
-    if status or keychain("delete", locker_id) or keychain("find", locker_id) != missing:
-        raise RuntimeError("Could not verify removal of the test Keychain entry")
+    if config.exists():
+        settings = tomllib.loads(config.read_text())
+        if settings["secret_mode"] == "keyring":
+            remove_entry(settings["locker_id"])
+
+
+def admin_account(home):
+    account = (home / "admin.keyring").read_text()
+    if not re.fullmatch(r"admin:[0-9a-f]{32}", account):
+        raise ValueError("Invalid test admin account")
+    return account
+
+
+def remove_admin(home):
+    if (home / "admin.keyring").exists():
+        remove_entry(admin_account(home))
 
 
 def stop(home):
@@ -71,7 +84,9 @@ def check_restart(home, locker_id, text):
     config = tomllib.loads((home / "config.toml").read_text())
     assert config["locker_id"] == locker_id and config["secret_mode"] == "keyring"
     assert not (home / "secret.key").exists()
+    assert not (home / "admin.token").exists()
     assert keychain("find", locker_id) == 0
+    assert keychain("find", admin_account(home)) == 0
     pid = home / "run/daemon.pid"
     previous = pid.read_text()
     stop(home)
@@ -90,7 +105,9 @@ def main():
     # Keep Unix socket paths short even if the user's TMPDIR is long.
     with tempfile.TemporaryDirectory(prefix="blob-kc-", dir="/tmp") as directory, ExitStack() as cleanup:
         home, recovered = Path(directory) / "new", Path(directory) / "recovered"
+        # Recovery reuses the master account but each home gets its own admin.
         cleanup.callback(remove_key, home)
+        cleanup.callback(remove_admin, home)
         cleanup.callback(stop, home)
         result = cli(home, "init", "--yes")
         locker_id = result["locker_id"]
@@ -102,6 +119,7 @@ def main():
 
         # Force recovery to recreate the key. Keep the phrase off disk and argv.
         remove_key(home)
+        cleanup.callback(remove_admin, recovered)
         cleanup.callback(stop, recovered)
         restored = cli(recovered, "init", "--recover", "--yes", "--path", str(store),
                        "--phrase-file", "/dev/stdin", data=result["recovery_phrase"] + "\n")
