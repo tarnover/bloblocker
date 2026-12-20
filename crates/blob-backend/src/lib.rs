@@ -291,9 +291,14 @@ impl Backend for Local {
             let mut f = tempfile::NamedTempFile::new_in(parent)?;
             private_file(f.path())?;
             f.write_all(&data)?;
-            f.as_file().sync_all()?;
-            f.persist(&p).map_err(|e| Error::from(e.error))?;
-            blob_fs::sync_directory(parent)?;
+            #[cfg(target_os = "macos")]
+            blob_fs::macos::persist_synced(f, &p)?;
+            #[cfg(not(target_os = "macos"))]
+            {
+                f.as_file().sync_all()?;
+                f.persist(&p).map_err(|e| Error::from(e.error))?;
+                blob_fs::sync_directory(parent)?;
+            }
             Ok(etag(&data))
         })
         .await

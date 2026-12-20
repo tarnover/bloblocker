@@ -47,6 +47,31 @@ schedules. Policy changes remain outside the model.
 It does not prove queue fairness or performance. Rust tests cover cancellation,
 independent namespace/read progress, fresh snapshots and cross-engine conflicts.
 
+## macOS local publication
+
+The key lock still covers the ETag check, same-directory replacement and
+directory sync. The replacement remains the visible `Upload`, `HeadUpload`
+or `Commit`. On supported devices `F_BARRIERFSYNC` orders the temporary file
+before the rename. A successful reply requires `F_FULLFSYNC` on the directory,
+which also drains those earlier writes on the same device. Unsupported
+barriers retain the two original syncs. A file error can stop before rename.
+A directory flush error after rename can leave the replacement visible
+without a successful reply, as with a lost reply. No retry or publication
+step changes. TLC assumes durable storage and does not simulate power loss
+or check the device's implementation of [Darwin fcntl(2)](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/fcntl.2#L206-L244).
+
+On Apple M2, macOS 27.2.1, APFS and Rust 1.100.1, all four configurations
+matched the state counts below and all 17 model faults fired. Both Rust fault
+patches failed their target tests and passed after restoration. All 27 traces
+replayed (8 local, 8 MinIO, 8 RustFS, 3 catalogue). Removing Upload, Retry
+on either server, or HeadUpload caused rejection in each case.
+
+Run `cargo test --locked -p blob-fs` on macOS for the replacement, unsupported
+barrier, I/O error and final flush tests. In a disposable copy, replacing
+`flush(&dir)` in `persist_with` with `let _ = flush(&dir); Ok(())` failed
+`rename_between_barrier_and_flush_does_not_mask_flush_failure`. Restoring
+error propagation passed. These tests inject errors without cutting power.
+
 ## Windows mapping and verification
 
 On local NTFS, acquiring the per-key file lock waits without changing model
@@ -227,11 +252,16 @@ covered:
   - crates/blob-backend/src/lib.rs 829d14dbaf6d
     > fn condition(mode:
     > fn page(mut entries:
-  - crates/blob-backend/src/lib.rs a5c00d860386
+  - crates/blob-backend/src/lib.rs a1987dfb8124
     > fn lock(&self,
     > impl Backend for Local
     > async fn put(&self,
     > async fn delete(&self,
+  - crates/blob-fs/src/macos.rs 3debefe72267
+    > fn barrier(file:
+    > pub fn persist_synced(
+    > fn persist_with(
+    > Err(e) => Err(e),
   - crates/blob-backend/src/s3.rs 2f0aef2c444e
     > pub fn with_client(
     > fn key(&self,
