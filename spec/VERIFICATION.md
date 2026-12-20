@@ -62,10 +62,11 @@ Verified `SHA256SUMS` fingerprint:
 c06a3eb02e5cbf2558ee60fc2aa066bc6866abf07ed78129e02b29eee2d6818f
 ```
 
-Signed-download upgrade/login checks are tracked for
-[Windows](https://github.com/tarnover/bloblocker/issues/10) and
-[macOS](https://github.com/tarnover/bloblocker/issues/13);
-[Mac performance](https://github.com/tarnover/bloblocker/issues/8) remains assigned.
+Signed-download upgrades passed on Windows and macOS. Real login/startup checks
+remain open for [Windows](https://github.com/tarnover/bloblocker/issues/10) and
+[macOS](https://github.com/tarnover/bloblocker/issues/13).
+The [Mac performance retest](PERFORMANCE.md#signed-macos-rc3-retest) passed
+correctness checks; single-client latency remains under investigation.
 See [signed releases](SIGNED-RELEASES.md) and [release acceptance](ACCEPTANCE.md).
 
 ## Reproduce

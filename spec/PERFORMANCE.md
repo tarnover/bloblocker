@@ -94,8 +94,27 @@ persists the catalogue root. This cost remains part of the current publication
 protocol. Read-tail variation remained; this is an initialization improvement.
 
 On tmpfs, 1,000-object write throughput stayed within 1% at 1, 8 and 32 clients;
-workflow and artifact checks passed. A native macOS timing comparison is still
-needed before closing [#8](https://github.com/tarnover/bloblocker/issues/8).
+workflow and artifact checks passed. The native macOS retest below confirms
+remaining single-client overhead in [#8](https://github.com/tarnover/bloblocker/issues/8).
+
+### Signed macOS rc.3 retest
+
+Apple M2, macOS 27.2.1, APFS, Python 3.12.16; signed rc.2 and rc.3 downloads,
+alternating order, disposable file-key lockers. All 62 trials passed correctness
+checks. Eight workflow trials per binary; median / p95 in milliseconds:
+
+| Operation | rc.2 | rc.3 |
+|---|---:|---:|
+| Initialize | 230.2 / 286.7 | 288.0 / 301.4 |
+| Repeat 4 KiB write | 20.05 / 22.0 | 29.95 / 69.6 |
+| Checkpoint | 38.35 / 40.0 | 48.15 / 53.0 |
+
+The small-sample p95 is the slowest trial. The 69.6 ms write outlier did not recur
+in the separate 24-sample profile. At 1,000 objects and 32 clients, rc.3 sustained
+26.09 writes/s with 1,154.92 ms p95; the pre-queue baseline was 4.30 writes/s.
+Concurrent gains held, while single-client writes/checkpoints remain about
+10 ms slower than rc.2. These results do not isolate the cause.
+[Full results and binary hashes](https://github.com/tarnover/bloblocker/issues/8#issuecomment-7881508968).
 
 ## Method
 

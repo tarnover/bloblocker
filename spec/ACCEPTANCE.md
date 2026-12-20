@@ -58,7 +58,20 @@ local S3 servers passed native backend conformance and CLI/MCP acceptance.
 - [Storage verification](../formal/conditional-write/VERIFY.md) records both
   S3 servers and the negative controls. No power-loss simulation was performed.
   The live desktop session was retained. Sign-out and back in on a clean host
-  and verification of a published signed Windows ZIP remain release checks.
+  remained release checks; signed-download results follow.
+
+### Signed rc.3 trial on 2026-12-20 UTC
+
+On the same Windows build and hardware, an unelevated install with no previous
+default locker or startup entry passed signature/digest verification, CLI/MCP,
+worktrees, Inspector, Python wheel, Credential Manager persistence, upgrade and
+uninstall/reinstall. The source was `290a3c4`; executable SHA-256:
+`caac80301c70703acc964b5b9807a461be0602fdc70b5211b28a69fc0e87dfac`.
+
+The first real sign-in left the daemon stopped and the startup entry missing.
+Credentials survived and MCP resumed the checkpoint on demand. A second sign-in
+test is staged. This was an existing machine, not a fresh VM.
+[Results and follow-up](https://github.com/tarnover/bloblocker/issues/10#issuecomment-7881406168).
 
 ## Native platform checks
 
@@ -90,6 +103,18 @@ Run `sh scripts/test-keyring.sh` with the same `BLOB_BINARY`. Linux requires GNO
 Keyring and D-Bus; macOS requires a disposable account with an unlocked login
 keychain. The script checks key storage, restart, recovery and cleanup. Record
 OS, CPU, binary SHA-256 and result.
+
+### Signed macOS rc.3 trial
+
+Apple M2, macOS 27.2.1, APFS: signed rc.2-to-rc.3 migration passed three
+consecutive runs, preserving payload bytes and pinned checkpoint revisions.
+Startup argument checks, CLI/MCP, worktrees, file handling and interactive
+passphrase unlock passed. The source was `290a3c4`; executable SHA-256:
+`1ab8dd7f0fe884b725bd7942e64a3792f7a2abc1bdfa82a4503e2b74d171f1c0`.
+
+Actual launchd loading/update/removal, sign-out/sign-in and native login Keychain
+startup still need a disposable graphical account.
+[Results and follow-up](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7881499526).
 
 ### S3-compatible storage
 

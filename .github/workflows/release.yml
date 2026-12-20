@@ -102,6 +102,7 @@ jobs:
       - if: runner.os != 'Linux'
         run: cargo build --release -p blob-cli --locked
       - if: runner.os == 'Windows'
+        shell: pwsh
         run: |
           python scripts/package-windows.py
           Expand-Archive dist/blob-x86_64-pc-windows-msvc.zip "$env:RUNNER_TEMP/blob-install"
