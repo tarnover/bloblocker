@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('release_manifest', ROOT / 'scripts/release-manifest.py')
 manifest = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manifest)
-TAG = 'v0.1.0-rc.2'
+TAG = 'v0.1.0-rc.3'
 
 
 class ManifestTests(unittest.TestCase):
@@ -115,7 +115,7 @@ if args == ['version', '--json']:
 assert args[0] == 'verify-blob'
 assert args[args.index('--certificate-oidc-issuer')+1] == 'https://token.actions.githubusercontent.com'
 identity = args[args.index('--certificate-identity')+1]
-if identity != 'https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/v0.1.0-rc.2': sys.exit(2)
+if identity != 'https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/v0.1.0-rc.3': sys.exit(2)
 assert pathlib.Path(args[args.index('--bundle')+1]).is_file()
 assert not any(arg in args for arg in ('--insecure-ignore-tlog', '--insecure-ignore-sct', '--key'))
 sys.exit(1 if os.environ.get('BLOB_TEST_REJECT_SIGNATURE') else 0)

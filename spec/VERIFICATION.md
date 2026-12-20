@@ -8,7 +8,7 @@ Credential Manager, MCP and the installed wheel. The
 [conditional-write record](../formal/conditional-write/VERIFY.md#windows-mapping-and-verification)
 includes the Windows trace replays and remaining assumptions.
 
-## Catalogue format (source build)
+## Catalogue format
 
 The implementation in `a49c6e8` and backup recovery fix in `f7f9bcd` passed
 [CI](https://github.com/tarnover/bloblocker/actions/runs/50529019812) and
@@ -35,37 +35,38 @@ harmless refactor using the record.
 These checks assume atomic backend conditional writes. They do not prove the
 whole implementation, cryptography or global freshness. A trusted checkpoint
 establishes a minimum known snapshot. See [storage recovery](STORAGE.md).
-Packaged native artifacts and live cloud results below belong to the published format.
 
 ## Published release
 
-[v0.1.0-rc.2](https://github.com/tarnover/bloblocker/releases/tag/v0.1.0-rc.2)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50469650257)
-at `05a103ad2c8e328be8bff2720252ffaf5523c0b0` on 2026-12-19 UTC.
+[v0.1.0-rc.3](https://github.com/tarnover/bloblocker/releases/tag/v0.1.0-rc.3)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50565627275)
+at `290a3c445d88c638789bcd45b75ae2134a3475e7` on 2026-12-20 UTC.
 
 | Check | Result |
 |---|---|
-| Linux/macOS Rust, Python, CLI/MCP, recovery and keyrings | Pass |
-| Linux/macOS CLI, x86_64 and ARM64 | Native installation and acceptance pass |
-| Python wheels | Linux x86_64/ARM64, Windows x86_64 and macOS Intel/ARM imports pass |
-| MinIO, RustFS, AWS S3, Cloudflare R2, DigitalOcean and Vultr | Conformance and recovery acceptance pass |
-| Client setup | Claude Code, Codex, OpenCode V1/V2 and MCP Inspector pass |
+| Linux/macOS/Windows Rust, Python, CLI/MCP and worktrees | Pass |
+| CLI archives | Linux/macOS x86_64 and ARM64, Windows x64 packaged acceptance pass |
+| Python wheels | Linux x86_64/ARM64, Windows x64, macOS Intel/ARM imports; ARM SDK integration pass |
+| MinIO and RustFS | Conformance, recovery and retry checks pass |
+| Formal checks | Models, fault probes and native traces pass |
 | Dependencies | Audit and license checks pass without waivers |
-| Signed manifest and installer | Exact tag identity and all 15 payload hashes verified; native setup passes |
+| Signed manifest | Exact tag identity and all 17 payload hashes verified |
 
-Live provider results used isolated disposable data in earlier runs;
+Earlier live tests passed against AWS S3, Cloudflare R2, DigitalOcean and Vultr;
 DigitalOcean/Vultr covered `bb70283`. Google Cloud Storage failed required write
 preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
 
 Verified `SHA256SUMS` fingerprint:
 
 ```text
-55f7fc3962cbdd327b92faa654f5f237c9118308ba9b7a3b8f6f55f784bb55d1
+c06a3eb02e5cbf2558ee60fc2aa066bc6866abf07ed78129e02b29eee2d6818f
 ```
 
+Signed-download upgrade/login checks are tracked for
+[Windows](https://github.com/tarnover/bloblocker/issues/10) and
+[macOS](https://github.com/tarnover/bloblocker/issues/13);
+[Mac performance](https://github.com/tarnover/bloblocker/issues/8) remains assigned.
 See [signed releases](SIGNED-RELEASES.md) and [release acceptance](ACCEPTANCE.md).
-Independent user trials remain pending before a stable release; the cryptographic
-implementation has not been independently audited.
 
 ## Reproduce
 
