@@ -640,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "blob-backend"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "aws-config",
@@ -657,7 +657,7 @@ dependencies = [
 
 [[package]]
 name = "blob-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blob-backend",
@@ -683,7 +683,7 @@ dependencies = [
 
 [[package]]
 name = "blob-client"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "apple-native-keyring-store",
  "blob-fs",
@@ -701,7 +701,7 @@ dependencies = [
 
 [[package]]
 name = "blob-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -725,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "blob-crypto"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argon2",
  "bip39",
@@ -745,7 +745,7 @@ dependencies = [
 
 [[package]]
 name = "blob-format"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blob-crypto",
@@ -760,7 +760,7 @@ dependencies = [
 
 [[package]]
 name = "blob-fs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "rustix",
@@ -771,7 +771,7 @@ dependencies = [
 
 [[package]]
 name = "blob-ipc"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -780,7 +780,7 @@ dependencies = [
 
 [[package]]
 name = "blob-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blob-client",
@@ -798,7 +798,7 @@ dependencies = [
 
 [[package]]
 name = "blob-py"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "blob-client",
  "blob-ipc",
@@ -2168,7 +2168,7 @@ dependencies = [
 
 [[package]]
 name = "lockerd"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "blob-backend",

@@ -6,7 +6,7 @@ checksum manifest through GitHub Actions and Sigstore.
 
 ## Windows 11 x64
 
-The MSI arrives with the next release; v0.1.0 uses the ZIP. It installs for your
+The MSI is included in v0.1.1 and later; v0.1.0 uses the ZIP. It installs for your
 Windows user, adds `blob` to PATH, and adds **Set up Blob** to the Start menu.
 Setup creates your locker, connects apps, and shows a working save/read example.
 

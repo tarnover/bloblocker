@@ -14,12 +14,14 @@ import subprocess
 import sys
 import tempfile
 import threading
+import tomllib
 import unittest
 import urllib.error
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 ARCHIVE = "blob-x86_64-unknown-linux-gnu.tar.gz"
+VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
 
 class InstallerTests(unittest.TestCase):
     @classmethod
@@ -77,7 +79,7 @@ class InstallerTests(unittest.TestCase):
     def test_offline_install(self):
         result = self.install()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("blob 0.1.0", result.stdout)
+        self.assertIn(f"blob {VERSION}", result.stdout)
         self.assertTrue((self.prefix / "bin/blob").is_file())
 
     def test_https_private_install(self):
@@ -120,7 +122,7 @@ class InstallerTests(unittest.TestCase):
                                             env=env, capture_output=True, text=True, check=True, timeout=10)
                     self.assertEqual(json.loads(status.stdout)["daemon"], "running")
                     version = subprocess.run([str(binary), "--version"], capture_output=True, text=True, check=True)
-                    self.assertIn("blob 0.1.0", version.stdout)
+                    self.assertIn(f"blob {VERSION}", version.stdout)
                     self.assertFalse(list(binary.parent.glob(".blob-install.*")))
                 finally:
                     subprocess.run([str(binary), "daemon", "stop", "--json"], env=env,

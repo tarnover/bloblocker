@@ -47,8 +47,14 @@ def prepare(directory, version, commit, workflow_ref, run_url):
     expected.update(w.name for w in wheels)
     if any(p.is_symlink() or not p.is_file() or p.name not in expected for p in directory.iterdir()):
         raise ValueError('Unexpected file, directory, or symlink in release artifacts')
-    for name in ('install-github-release.sh', 'verify-release.sh'):
-        shutil.copyfile(ROOT / 'scripts' / name, directory / name)
+    installer = (ROOT / 'scripts/install-github-release.sh').read_text()
+    tag = 'v' + version.removeprefix('v')
+    installer, defaults = re.subn(r'^  version=v[^\n]+$', '  version=' + tag, installer, flags=re.M)
+    installer, help_text = re.subn(r'(Release to install \(default: )v[^)]+', r'\g<1>' + tag, installer)
+    if defaults != 1 or help_text != 1:
+        raise ValueError('Cannot pin the release installer version')
+    (directory / 'install-github-release.sh').write_text(installer)
+    shutil.copyfile(ROOT / 'scripts/verify-release.sh', directory / 'verify-release.sh')
     (directory / 'release.json').write_text(json.dumps({
         'version': version, 'commit': commit, 'workflow_ref': workflow_ref,
         'run_url': run_url, 'cli_targets': TARGETS,

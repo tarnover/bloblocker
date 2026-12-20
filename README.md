@@ -45,7 +45,7 @@ the signed release, configures your terminal path and connects your clients.
 Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor.
 [Symbiont](QUICKSTART.md#symbiont) connects through MCP with SchemaPin verification.
 
-On Windows 11 x64, use the [signed ZIP installation](spec/SIGNED-RELEASES.md#windows-11-x64).
+On Windows 11 x64, use the [Windows setup](spec/SIGNED-RELEASES.md#windows-11-x64).
 
 Try the [first-note walkthrough](https://blob.locker/#first-use) to see a note
 carry over to another chat or agent.

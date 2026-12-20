@@ -70,6 +70,18 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing archive'):
             self.prepare()
 
+    def test_release_installer_uses_its_own_version(self):
+        for wheel in self.root.glob('*.whl'):
+            wheel.rename(wheel.with_name(wheel.name.replace('-0.1.0-', '-0.1.1-')))
+        manifest.prepare(self.root, 'v0.1.1', 'a' * 40,
+                         'tarnover/bloblocker/.github/workflows/release.yml@refs/tags/v0.1.1',
+                         'https://github.com/tarnover/bloblocker/actions/runs/1')
+        installer = self.root / 'install-github-release.sh'
+        self.assertIn('\n  version=v0.1.1\n', installer.read_text())
+        help_result = subprocess.run(['sh', str(installer), '--help'],
+                                     check=True, capture_output=True, text=True)
+        self.assertIn('default: v0.1.1', help_result.stdout)
+
     def test_modified_msi_is_rejected(self):
         (self.root / msi.MSI_NAME).write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'Checksum mismatch'):
