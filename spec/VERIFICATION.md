@@ -38,9 +38,9 @@ establishes a minimum known snapshot. See [storage recovery](STORAGE.md).
 
 ## Published release
 
-[v0.1.0-rc.3](https://github.com/tarnover/bloblocker/releases/tag/v0.1.0-rc.3)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50565627275)
-at `290a3c445d88c638789bcd45b75ae2134a3475e7` on 2026-12-20 UTC.
+[v0.1.0](https://github.com/tarnover/bloblocker/releases/tag/v0.1.0)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50595437905)
+at `224e747074d89459370a607b1b7cf322415fb697` on 2026-12-20 UTC.
 
 | Check | Result |
 |---|---|
@@ -59,9 +59,10 @@ preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
 Verified `SHA256SUMS` fingerprint:
 
 ```text
-c06a3eb02e5cbf2558ee60fc2aa066bc6866abf07ed78129e02b29eee2d6818f
+b8788c097d72f72370b43a0248a70e6842177ef8077a5cdb61880740cbc2a18b
 ```
 
+Native acceptance used signed rc.3; runtime sources are unchanged in v0.1.0.
 Signed-download upgrades passed on Windows and macOS. The Windows restart,
 sign-in and checkpoint recovery [retest passed](https://github.com/tarnover/bloblocker/issues/10#issuecomment-7881406168).
 The macOS [Keychain and real login checks passed](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7882393560)
@@ -69,10 +70,6 @@ for the default and two custom lockers, including isolated checkpoint recovery.
 The [Mac performance retest](PERFORMANCE.md#signed-macos-rc3-retest) passed
 correctness checks; single-client latency remains under investigation.
 See [signed releases](SIGNED-RELEASES.md) and [release acceptance](ACCEPTANCE.md).
-
-The [stable-release validation build](https://github.com/tarnover/bloblocker/actions/runs/50592338453)
-at `87f28a5` passed the same gates. Its branch workflow signature and all 17
-payload hashes were verified locally. Native release acceptance is complete.
 
 ## Reproduce
 
