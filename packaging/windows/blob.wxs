@@ -23,6 +23,7 @@
               <File Id="BlobExe" Source="$(var.Binary)" Name="blob.exe" />
               <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Executable" Type="string" Value="[INSTALLFOLDER]blob.exe" KeyPath="yes" />
               <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+              <RemoveFolder Id="RemoveEmptyProgramsFolder" Directory="UserProgramsFolder" On="uninstall" />
             </Component>
             <Component Id="BlobSetup" Guid="A21E5149-5861-4466-815D-9B64799BE115" Win64="yes">
               <File Id="SetupCmd" Source="$(var.Setup)" Name="blob-setup.cmd" />

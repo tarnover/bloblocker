@@ -14,7 +14,7 @@ creates a local locker if needed and connects your clients. Existing lockers
 are kept. Setup saves and reads a small test note, then shows a prompt for your
 connected app and the exact result to expect. Open a new terminal to use `blob`.
 
-On Windows 11 x64, follow the [signed ZIP installation](spec/SIGNED-RELEASES.md#windows-11-x64).
+On Windows 11 x64, follow [Windows setup](spec/SIGNED-RELEASES.md#windows-11-x64).
 
 ## See it work
 

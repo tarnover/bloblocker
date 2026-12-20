@@ -1,40 +1,61 @@
 # Signed GitHub releases
 
-Releases include Linux/macOS CLI archives, a Windows x64 CLI ZIP and Python wheels. Windows wheels
-contain the SDK client only. Cosign signs the checksum manifest through GitHub
-Actions and Sigstore.
+Releases include Linux/macOS CLI archives, Windows x64 installers and ZIPs, and
+Python wheels. Windows wheels contain the SDK client only. Cosign signs the
+checksum manifest through GitHub Actions and Sigstore.
 
 ## Windows 11 x64
 
-Use a standard PowerShell session with Cosign 3 on PATH. Choose a published
-tag that includes the MSVC ZIP. Install into a dedicated per-user directory.
-For upgrades stop the daemon and close MCP sessions before repeating these steps.
+The MSI arrives with the next release; v0.1.0 uses the ZIP. It installs for your
+Windows user, adds `blob` to PATH, and adds **Set up Blob** to the Start menu.
+Setup creates your locker, connects apps, and shows a working save/read example.
+
+Use PowerShell with [Cosign 3+](https://docs.sigstore.dev/cosign/system_config/installation/)
+on PATH. These commands verify the release and open its MSI, or install the ZIP
+for older releases. For upgrades, first run `blob daemon stop` and close MCP sessions.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 $tag = Read-Host 'Release tag (including v)'
 if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$') { throw 'Invalid tag' }
 $base = "https://github.com/tarnover/bloblocker/releases/download/$tag"
-$zip = 'blob-x86_64-pc-windows-msvc.zip'
 $stage = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
-$bin = Join-Path $env:LOCALAPPDATA 'Programs\Blob'
-foreach ($name in 'SHA256SUMS','SHA256SUMS.sigstore.json',$zip) {
+foreach ($name in 'SHA256SUMS','SHA256SUMS.sigstore.json') {
     Invoke-WebRequest "$base/$name" -OutFile (Join-Path $stage.FullName $name)
 }
 $manifest = Join-Path $stage.FullName 'SHA256SUMS'
 $identity = "https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/$tag"
 cosign verify-blob --bundle "$manifest.sigstore.json" --certificate-identity $identity --certificate-oidc-issuer https://token.actions.githubusercontent.com $manifest
 if ($LASTEXITCODE -ne 0) { throw 'Manifest verification failed' }
-$lines = @(Get-Content $manifest | Where-Object { $_.EndsWith("  $zip") })
-$archive = Join-Path $stage.FullName $zip
-if ($lines.Count -ne 1 -or $lines[0] -ne "$((Get-FileHash $archive -Algorithm SHA256).Hash)  $zip") { throw 'Archive checksum failed' }
-Expand-Archive -LiteralPath $archive -DestinationPath $bin -Force
-$env:Path = "$bin;$env:Path"
-blob --version
+$asset = 'blob-x86_64-pc-windows-msvc.msi'
+if (-not (Select-String -LiteralPath $manifest -SimpleMatch "  $asset")) {
+    $asset = 'blob-x86_64-pc-windows-msvc.zip'
+}
+$archive = Join-Path $stage.FullName $asset
+Invoke-WebRequest "$base/$asset" -OutFile $archive
+$lines = @(Get-Content $manifest | Where-Object { $_.EndsWith("  $asset") })
+if ($lines.Count -ne 1 -or $lines[0] -ne "$((Get-FileHash $archive -Algorithm SHA256).Hash)  $asset") { throw 'Artifact checksum failed' }
+if ($asset.EndsWith('.msi')) {
+    $installed = Start-Process msiexec.exe -ArgumentList "/i `"$archive`"" -Wait -PassThru
+    if ($installed.ExitCode -notin 0,3010) { throw "Installer exited with $($installed.ExitCode)" }
+} else {
+    $bin = Join-Path $env:LOCALAPPDATA 'Programs\Blob'
+    Expand-Archive -LiteralPath $archive -DestinationPath $bin -Force
+    $env:Path = "$bin;$env:Path"
+    blob --version
+}
 ```
 
-Add that directory to your user PATH for new shells. Run `blob init` once
-and store the recovery phrase offline. Credential Manager stores the master
+**MSI:** select **Open Blob setup** when installation finishes, or open **Set up Blob**
+from Start. Open a new terminal to use `blob`. The install directory is
+`%LOCALAPPDATA%\Programs\blob.locker`. Cosign verification is provided; Windows
+publisher signing (Authenticode) is not yet configured.
+
+**ZIP:** add its directory to your user PATH, then run `blob init` once and
+[connect your apps](../QUICKSTART.md#connect-more-apps). If switching to MSI, reconnect
+your apps so they use the new executable path; remove the old ZIP directory from PATH.
+
+Store your recovery phrase offline. Credential Manager stores the master
 and admin credentials for this user on this computer. If unavailable, enter
 a passphrase. On Windows setting a nonempty `BLOB_PASSPHRASE` at initialization
 explicitly selects passphrase mode. Keep secrets out of shell history.
@@ -43,9 +64,12 @@ Clients start the daemon on demand. For the default locker, optional
 `blob daemon install` registers a quoted command under the current user's
 Run key. Use this only for a locker that can unlock unattended.
 
-Before uninstalling, revoke each client token with `blob token revoke NAME`
+To remove the MSI, stop the daemon, close MCP sessions, then use **Settings → Apps → blob.locker → Uninstall**.
+Your locker, credentials and client configurations stay in place for reinstallation.
+
+For a full disconnect, revoke each client token with `blob token revoke NAME`
 and remove only Blob's entries from the corresponding client configs. Quit
-MCP sessions. In PowerShell run the following for the dedicated install path.
+MCP sessions. To remove the ZIP installation, run:
 
 ```powershell
 blob daemon stop
@@ -110,7 +134,7 @@ gh workflow run release.yml --repo tarnover/bloblocker --ref main
 To prepare a release, push a new `vMAJOR.MINOR.PATCH` tag (optionally `-rc.N`). Its base
 version must match `Cargo.toml` and `pyproject.toml`, and its commit must be in
 `main` history. The workflow tests native CLI archives, wheels, ARM macOS SDK
-integration and formal checks, then signs and creates a draft. Review the draft
+integration, Windows MSI lifecycle and formal checks, then signs and creates a draft. Review the draft
 before publishing. Never move a published tag.
 
 `release.json` records the source commit and workflow. Manual builds use the

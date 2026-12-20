@@ -103,9 +103,8 @@ def main(args):
         assert (result.returncode == 0) if success else (result.returncode in (1603, 1638)), \
             f'{label}: unexpected MSI exit {result.returncode}; see installer log'
         if not success:
-            log = (args.logs / (label + '.log')).read_text(encoding='utf-16', errors='replace')
-            if 'A newer version of Blob is already installed.' not in log:
-                log = (args.logs / (label + '.log')).read_text(errors='replace')
+            data = (args.logs / (label + '.log')).read_bytes()
+            log = data.decode('utf-16' if data.startswith(b'\xff\xfe') else 'utf8', errors='replace')
             assert 'A newer version of Blob is already installed.' in log, 'Expected downgrade launch condition'
 
     def path_parts():
@@ -189,6 +188,11 @@ def main(args):
             assert not (install / 'blob.exe').exists() and not (install / 'blob-setup.cmd').exists()
             assert not menu.exists()
             assert path_parts() == before_path
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Tarnover\BlobLocker\Installer'):
+                    raise AssertionError('Installer registry key survived uninstall')
+            except FileNotFoundError:
+                pass
             assert sentinel.read_text() == 'keep user files'
             assert config.read_bytes() == saved_config
             assert (home / 'config.toml').read_bytes() == saved_locker
