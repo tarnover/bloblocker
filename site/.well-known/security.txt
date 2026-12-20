@@ -1,4 +1,5 @@
 Contact: mailto:security@thirdkey.ai
+Encryption: https://blob.locker/.well-known/security.asc
 Expires: 2027-12-18T23:59:59Z
 Preferred-Languages: en
 Canonical: https://blob.locker/.well-known/security.txt

@@ -12,4 +12,6 @@ No cryptographic audit or production-hardening certification is claimed. The can
 
 Report vulnerabilities privately to **security@thirdkey.ai**. Include the affected version, reproduction steps and impact. Do not place secrets or exploit details in public issues.
 
+Encrypt sensitive reports with the [PGP public key](https://blob.locker/.well-known/security.asc). Fingerprint: `E927 7FED 36E6 40D0 C5FA 523F 1D27 B523 AC72 0DA6`.
+
 Dependency checks fail CI on advisories; no advisory has been waived. See [dependency policy](DECISIONS.md#dependencies-and-releases).
