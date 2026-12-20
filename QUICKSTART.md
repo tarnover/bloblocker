@@ -89,6 +89,20 @@ required with `--config-file`. OpenCode honors `OPENCODE_CONFIG` and detects
 V1/V2 layouts; `--opencode-format v1` or `v2` overrides detection. Other MCP
 clients can use `blob connect print` and [the skill](skills/blob/SKILL.md).
 
+### Symbiont
+
+Symbiont supports Blob through stdio MCP with SchemaPin verification. Until the
+next release, use a [source build](#install-options). Initialize a locker if needed,
+then generate the connection settings:
+
+```sh
+blob connect print
+```
+
+Use the printed `command`, `args` and `env` in Symbiont’s MCP server configuration.
+Keep the generated token private. The verification key is published at
+[blob.locker/.well-known/schemapin.json](https://blob.locker/.well-known/schemapin.json).
+
 ## Try a handoff
 
 Ask the first agent:
