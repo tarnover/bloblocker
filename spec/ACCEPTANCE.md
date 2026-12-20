@@ -68,9 +68,12 @@ worktrees, Inspector, Python wheel, Credential Manager persistence, upgrade and
 uninstall/reinstall. The source was `290a3c4`; executable SHA-256:
 `caac80301c70703acc964b5b9807a461be0602fdc70b5211b28a69fc0e87dfac`.
 
-The first real sign-in left the daemon stopped and the startup entry missing.
-Credentials survived and MCP resumed the checkpoint on demand. A second sign-in
-test is staged. This was an existing machine, not a fresh VM.
+After restart and sign-in on build 26300.10251, automatic startup, credential
+persistence and scoped checkpoint recovery passed. Three status checks returned
+`running` before any on-demand call. Startup removal and reinstall also passed.
+An initial false `stopped` result came from empty environment overrides in the
+test harness; removing them resolved it. The earlier missing startup entry remains
+recorded in the issue. Fresh-VM coverage is unverified.
 [Results and follow-up](https://github.com/tarnover/bloblocker/issues/10#issuecomment-7881406168).
 
 ## Native platform checks
