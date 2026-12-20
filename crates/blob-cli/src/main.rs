@@ -693,6 +693,9 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
 }
 async fn init(args: Init, json_output: bool) -> Result<Value> {
     let home = blob_client::home()?;
+    // Unix paths can be checked before setup; Windows pipe names need an existing home.
+    #[cfg(unix)]
+    blob_client::socket()?;
     if home.join("config.toml").exists() {
         return Err(Error::invalid("This BLOB_HOME is already initialized"));
     }
@@ -817,7 +820,12 @@ async fn init(args: Init, json_output: bool) -> Result<Value> {
         true,
     )?;
     lockerd::config::save_admin(&cfg, &token)?;
-    lockerd::start().await?;
+    lockerd::start().await.map_err(|mut error| {
+        error.hint = Some(
+            "The locker is initialized. Keep this home and store. Retry with 'blob daemon start', then use 'blob phrase show' privately to retrieve the recovery phrase.".into(),
+        );
+        error
+    })?;
     if args.recover && !engine.storage_trusted()? && !json_output {
         println!(
             "Recovered read access. Before writing, import a checkpoint with blob doctor --import-checkpoint FILE, or explicitly trust this storage with blob doctor --trust-storage."

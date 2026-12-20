@@ -38,6 +38,7 @@ pub struct State {
 }
 pub async fn run(master: Option<blob_crypto::Secret>) -> Result<()> {
     let home = blob_client::home()?;
+    let socket = blob_client::socket()?;
     let cfg = config::Config::load()?;
     blob_backend::private_dir(&home.join("run")).map_err(|_| Error::internal())?;
     let lock_path = home.join("run/daemon.lock");
@@ -104,7 +105,6 @@ pub async fn run(master: Option<blob_crypto::Secret>) -> Result<()> {
     if home.join("admin.keyring").exists() {
         config::cleanup_legacy_admin();
     }
-    let socket = blob_client::socket()?;
     #[cfg(windows)]
     let mut listener = Listener {
         next: blob_fs::windows::pipe(&socket, true).map_err(|_| Error::internal())?,

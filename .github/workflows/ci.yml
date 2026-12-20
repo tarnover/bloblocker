@@ -21,6 +21,9 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build -p blob-cli --locked
+      - name: Check macOS socket limits and login jobs
+        if: runner.os == 'macOS'
+        run: python3 demo/macos_startup.py
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update

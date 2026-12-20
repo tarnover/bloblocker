@@ -206,6 +206,55 @@ pub async fn connect(
     lockerd::config::private_write(&path, updated.as_bytes())?;
     Ok(json!({"client":client,"configured":true,"changed":true,"path":path,"backup":bak}))
 }
+#[cfg(unix)]
+fn plist_path(path: &Path) -> Result<String> {
+    let text = path
+        .to_str()
+        .ok_or_else(|| Error::invalid("LaunchAgent paths must be valid UTF-8"))?;
+    if text.chars().any(|c| {
+        matches!(c, '\u{fffe}' | '\u{ffff}') || (c < ' ' && !matches!(c, '\t' | '\n' | '\r'))
+    }) {
+        return Err(Error::invalid(
+            "LaunchAgent path contains invalid XML characters",
+        ));
+    }
+    Ok(text
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('\r', "&#13;"))
+}
+
+#[cfg(unix)]
+fn launch_agent(user_home: &Path, executable: &Path) -> Result<(PathBuf, String)> {
+    blob_client::socket()?;
+    let home = blob_client::home()?;
+    let mut label = String::from("com.blob.locker");
+    let mut environment = String::new();
+    if home != user_home.join(".blob") {
+        // Use the same absolute spelling as the socket resolver, including
+        // short aliases. Only the locker path belongs in the job environment.
+        let digest = blob_crypto::hash(home.as_os_str().as_encoded_bytes());
+        label.push_str(&format!(".{}", hex::encode(&digest[..16])));
+        environment = format!(
+            "<key>EnvironmentVariables</key><dict><key>BLOB_HOME</key><string>{}</string></dict>",
+            plist_path(&home)?
+        );
+    }
+    let path = user_home
+        .join("Library/LaunchAgents")
+        .join(format!("{label}.plist"));
+    let content = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+         <!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\
+         <plist version=\"1.0\"><dict><key>Label</key><string>{label}</string>\
+         <key>ProgramArguments</key><array><string>{}</string><string>daemon</string><string>run</string></array>\
+         {environment}<key>RunAtLoad</key><true/></dict></plist>",
+        plist_path(executable)?
+    );
+    Ok((path, content))
+}
+
 #[cfg(windows)]
 pub fn install_daemon() -> Result<Value> {
     if std::env::var_os("BLOB_HOME").is_some() {
@@ -245,19 +294,7 @@ pub fn install_daemon() -> Result<Value> {
     let base = directories::BaseDirs::new().ok_or_else(Error::internal)?;
     let executable = std::env::current_exe().map_err(|_| Error::internal())?;
     let (path, content) = if cfg!(target_os = "macos") {
-        let escape = |s: String| {
-            s.replace('&', "&amp;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;")
-        };
-        (
-            base.home_dir()
-                .join("Library/LaunchAgents/com.blob.locker.plist"),
-            format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>Label</key><string>com.blob.locker</string><key>ProgramArguments</key><array><string>{}</string><string>daemon</string><string>run</string></array><key>RunAtLoad</key><true/></dict></plist>",
-                escape(executable.display().to_string())
-            ),
-        )
+        launch_agent(base.home_dir(), &executable)?
     } else {
         let binary = executable
             .display()
@@ -272,8 +309,15 @@ pub fn install_daemon() -> Result<Value> {
             ),
         )
     };
-    let bak = backup(&path)?;
-    lockerd::config::private_write(&path, content.as_bytes())?;
+    let unchanged = cfg!(target_os = "macos")
+        && std::fs::read(&path).is_ok_and(|old| old == content.as_bytes());
+    let bak = if unchanged {
+        None
+    } else {
+        let bak = backup(&path)?;
+        lockerd::config::private_write(&path, content.as_bytes())?;
+        bak
+    };
     Ok(
         json!({"installed":path,"backup":bak,"next":if cfg!(target_os="macos"){ "Load the launch agent with launchctl bootstrap gui/$UID <path>" }else{ "systemctl --user daemon-reload && systemctl --user enable --now blob-locker" }}),
     )

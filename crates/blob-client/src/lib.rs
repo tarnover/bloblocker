@@ -62,12 +62,23 @@ pub fn socket() -> Result<PathBuf> {
 }
 #[cfg(unix)]
 pub fn socket() -> Result<PathBuf> {
-    if std::env::var_os("BLOB_HOME").is_none()
+    let path = if std::env::var_os("BLOB_HOME").is_none()
         && let Some(r) = std::env::var_os("XDG_RUNTIME_DIR")
     {
-        return Ok(PathBuf::from(r).join("blob/lockerd.sock"));
-    }
-    Ok(home()?.join("run/lockerd.sock"))
+        PathBuf::from(r).join("blob/lockerd.sock")
+    } else {
+        home()?.join("run/lockerd.sock")
+    };
+    // Use the platform's sockaddr_un limit, including the terminating NUL.
+    // Constructing the address does not create a socket or touch the filesystem.
+    #[cfg(unix)]
+    std::os::unix::net::SocketAddr::from_pathname(&path).map_err(|_| {
+        Error::invalid(format!(
+            "Daemon socket path is too long ({} bytes). Use a shorter BLOB_HOME or XDG_RUNTIME_DIR.",
+            path.as_os_str().len()
+        ))
+    })?;
+    Ok(path)
 }
 pub fn token() -> Result<String> {
     if let Ok(t) = std::env::var("BLOB_TOKEN") {
