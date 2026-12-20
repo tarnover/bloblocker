@@ -44,7 +44,7 @@ class MacStartup(unittest.TestCase):
 
     def test_socket_limit_counts_bytes_before_writing(self):
         for prefix in ("a", "東京"):
-            for length in (103, 104, 120):
+            for length in (100, 103, 104, 120):
                 with self.subTest(prefix=prefix, length=length):
                     suffix = "run/lockerd.sock"
                     pad = length - len(bytes(self.root / prefix / suffix))
@@ -66,6 +66,7 @@ class MacStartup(unittest.TestCase):
                         self.init(env, home, "--path", store)
                     else:
                         self.init(env, home)
+                    self.cli(env, "daemon", "start")
                     self.assertTrue(self.cli(env, "doctor", "--backend-probe")["ok"])
                     self.stop(env, home)
 
