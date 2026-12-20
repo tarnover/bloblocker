@@ -8,6 +8,7 @@
                   Schedule="afterInstallInitialize" />
     <MediaTemplate EmbedCab="yes" />
     <Condition Message="Blob requires 64-bit Windows.">Installed OR VersionNT64</Condition>
+    <Condition Message="Install Blob for the current Windows user only.">NOT ALLUSERS</Condition>
     <Property Id="ARPPRODUCTICON" Value="BlobIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://blob.locker" />
     <Property Id="ARPHELPLINK" Value="https://blob.locker/docs/" />
@@ -28,12 +29,16 @@
               <File Id="SetupCmd" Source="$(var.Setup)" Name="blob-setup.cmd" />
               <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Setup" Type="integer" Value="1" KeyPath="yes" />
             </Component>
+            <Component Id="VisualCppRuntime" Guid="8BDDC405-9E28-428F-A6C2-AB460689D9B3" Win64="yes">
+              <File Id="RuntimeDll" Source="$(var.Runtime)" Name="vcruntime140.dll" />
+              <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Runtime" Type="integer" Value="1" KeyPath="yes" />
+            </Component>
             <Component Id="BlobLicense" Guid="A50F3A9F-D29D-49B2-8708-05224F6D6A68" Win64="yes">
               <File Id="LicenseFile" Source="$(var.Root)\LICENSE" />
               <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="License" Type="integer" Value="1" KeyPath="yes" />
             </Component>
             <Component Id="BlobNotice" Guid="16EE260D-7378-4F4F-A541-710CD9F28074" Win64="yes">
-              <File Id="NoticeFile" Source="$(var.Root)\NOTICE" />
+              <File Id="NoticeFile" Source="$(var.Stage)\NOTICE" />
               <RegistryValue Root="HKCU" Key="Software\Tarnover\BlobLocker\Installer" Name="Notice" Type="integer" Value="1" KeyPath="yes" />
             </Component>
             <Component Id="UserPath" Guid="120970F4-7E60-4BD5-BBC8-22CE5A2677A3" Win64="yes">
@@ -60,6 +65,7 @@
     <Feature Id="Blob" Title="blob.locker" Level="1">
       <ComponentRef Id="BlobExecutable" />
       <ComponentRef Id="BlobSetup" />
+      <ComponentRef Id="VisualCppRuntime" />
       <ComponentRef Id="BlobLicense" />
       <ComponentRef Id="BlobNotice" />
       <ComponentRef Id="UserPath" />

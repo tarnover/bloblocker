@@ -143,6 +143,7 @@ def main(args):
             active = older
             msiexec('/i', older, 'install')
             assert hashlib.sha256((install / 'blob.exe').read_bytes()).digest() == expected_hash
+            assert (install / 'vcruntime140.dll').is_file(), 'App-local Visual C++ runtime is missing'
             assert path_parts().count(own_path) == 1
             assert (menu / 'Set up Blob.lnk').is_file()
             assert (menu / 'Blob documentation.lnk').is_file()
@@ -186,6 +187,7 @@ def main(args):
             msiexec('/x', msi, 'uninstall')
             active = None
             assert not (install / 'blob.exe').exists() and not (install / 'blob-setup.cmd').exists()
+            assert not (install / 'vcruntime140.dll').exists()
             assert not menu.exists()
             assert path_parts() == before_path
             try:

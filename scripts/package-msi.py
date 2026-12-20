@@ -41,6 +41,19 @@ def build(binary, version, output):
         banner = subprocess.check_output([str(wix / name), '-?'], text=True)
         if '3.14.1.' not in banner:
             raise ValueError('Expected WiX 3.14.1; set WIX to its installation directory')
+    vswhere = Path(os.environ['ProgramFiles(x86)']) / 'Microsoft Visual Studio/Installer/vswhere.exe'
+    visual_studio = Path(subprocess.check_output([
+        str(vswhere), '-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+        '-property', 'installationPath'], text=True).strip())
+    runtimes = list(visual_studio.glob('VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT/vcruntime140.dll'))
+    if not runtimes:
+        raise ValueError('Install the Visual C++ x64 redistributable build components')
+    runtime = max(runtimes, key=lambda p: tuple(map(int, re.findall(r'\d+', p.parents[2].name))))
+    # Redistribute only Microsoft's signed application-local runtime from MSVC.
+    quoted_runtime = str(runtime).replace("'", "''")
+    subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                    f"$s = Get-AuthenticodeSignature -LiteralPath '{quoted_runtime}'; "
+                    "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { exit 1 }"], check=True)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='blob-msi-') as directory:
         stage = Path(directory)
@@ -49,18 +62,23 @@ def build(binary, version, output):
         (stage / 'blob.ico').write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 32, len(png), 22) + png)
         license_text = (ROOT / 'LICENSE').read_text().replace('\\', '\\\\').replace('{', '\\{').replace('}', '\\}')
         (stage / 'license.rtf').write_text('{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Segoe UI;}}\\f0\\fs18\n' + license_text.replace('\n', '\\par\n') + '}', encoding='ascii')
+        (stage / 'NOTICE').write_text((ROOT / 'NOTICE').read_text() +
+                                    '\nWindows MSI includes Microsoft Visual C++ runtime components.\n'
+                                    'Copyright Microsoft Corporation. All rights reserved.\n', encoding='utf8')
         setup = stage / 'blob-setup.cmd'
         setup.write_text((ROOT / 'packaging/windows/blob-setup.cmd').read_text(), encoding='ascii', newline='\r\n')
         definitions = {
             'ProductCode': str(uuid.uuid5(PRODUCT_NAMESPACE, numeric_version)).upper(),
             'ProductVersion': numeric_version, 'ReleaseVersion': version.removeprefix('v'),
-            'Root': str(ROOT), 'Binary': str(binary), 'Stage': str(stage), 'Setup': str(setup),
+            'Root': str(ROOT), 'Binary': str(binary), 'Stage': str(stage), 'Setup': str(setup), 'Runtime': str(runtime),
         }
         obj = stage / 'blob.wixobj'
         subprocess.run([str(wix / 'candle.exe'), '-nologo', '-wx', '-arch', 'x64',
                         *[f'-d{key}={value}' for key, value in definitions.items()],
                         '-out', str(obj), str(ROOT / 'packaging/windows/blob.wxs')], check=True)
-        subprocess.run([str(wix / 'light.exe'), '-nologo', '-wx', '-ext', 'WixUIExtension',
+        # ICE91 warns about per-user paths in per-machine installs. This package
+        # explicitly rejects ALLUSERS; keep every other MSI validation enabled.
+        subprocess.run([str(wix / 'light.exe'), '-nologo', '-wx', '-sice:ICE91', '-ext', 'WixUIExtension',
                         '-ext', 'WixUtilExtension', '-spdb', '-out', str(output), str(obj)], check=True)
     with output.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
