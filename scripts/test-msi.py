@@ -23,7 +23,7 @@ spec.loader.exec_module(package)
 
 def guided_setup(script, env):
     from winpty import PtyProcess
-    terminal = PtyProcess.spawn(f'cmd.exe /D /C ""{script}""', env=env, dimensions=(40, 180))
+    terminal = PtyProcess.spawn(['cmd.exe', '/D', '/C', str(script)], env=env, dimensions=(40, 180))
     chunks = queue.Queue()
 
     def read():
@@ -66,7 +66,8 @@ def guided_setup(script, env):
                 paused = True
         else:
             raise TimeoutError('Guided setup did not finish')
-        assert selected and 'Locker check passed.' in plain, 'Guided setup did not complete'
+        assert selected and 'Locker check passed.' in plain, \
+            f'Guided setup did not complete (word checks={len(answered)}, app menu={selected}, finish={paused})'
         assert 'Hello from Blob' in plain, 'First-use result was not displayed'
         return re.search(r'Use Blob to read (hello-[0-9-]+\.txt)', plain)[1]
     finally:
