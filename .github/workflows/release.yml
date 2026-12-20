@@ -46,6 +46,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write('version=' + version + '\n')
           PY
+          python3 scripts/package-msi.py --check-version --version "$(sed -n 's/^version=//p' "$GITHUB_OUTPUT")"
           if [ "$GITHUB_REF_TYPE" = tag ] && gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; refusing to replace its assets.' >&2
             exit 1
@@ -103,12 +104,28 @@ jobs:
         run: cargo build --release -p blob-cli --locked
       - if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
         run: |
           python scripts/package-windows.py
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP packaging failed' }
+          python scripts/package-msi.py --version "$env:RELEASE_VERSION"
+          if ($LASTEXITCODE -ne 0) { throw 'MSI packaging failed' }
           Expand-Archive dist/blob-x86_64-pc-windows-msvc.zip "$env:RUNNER_TEMP/blob-install"
           python -m pip install pywinpty==3.1.2
+          if ($LASTEXITCODE -ne 0) { throw 'Terminal dependency installation failed' }
           $env:BLOB_BINARY = "$env:RUNNER_TEMP/blob-install/blob.exe"
           python -X utf8 demo/e2e.py
+          if ($LASTEXITCODE -ne 0) { throw 'Windows acceptance checks failed' }
+          python -X utf8 scripts/test-msi.py --binary target/release/blob.exe --version "$env:RELEASE_VERSION" --allow-install
+          if ($LASTEXITCODE -ne 0) { throw 'MSI lifecycle checks failed' }
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows'
+        with:
+          name: msi-release-logs
+          path: msi-logs/*.log
+          if-no-files-found: ignore
+          retention-days: 7
       - if: runner.os != 'Windows'
         run: bash scripts/package.sh "$RELEASE_TARGET"
       - if: runner.os != 'Windows'
@@ -279,7 +296,7 @@ jobs:
             --certificate-identity "https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/$GITHUB_REF_NAME" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com dist/SHA256SUMS
           (cd dist && sha256sum --check SHA256SUMS)
-          for artifact in dist/*.tar.gz dist/*.zip dist/*.whl; do
+          for artifact in dist/*.tar.gz dist/*.zip dist/*.msi dist/*.whl; do
             sh scripts/verify-release.sh "$GITHUB_REF_NAME" "$artifact"
           done
       - name: Create draft release

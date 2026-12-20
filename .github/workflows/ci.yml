@@ -88,6 +88,19 @@ jobs:
       - run: python demo/windows.py
       - run: python demo/e2e.py
       - run: python demo/worktrees.py
+      - name: Build the Windows MSI
+        run: python scripts/package-msi.py --binary target/debug/blob.exe
+      - name: Test MSI install, setup, upgrade, repair and uninstall
+        run: python scripts/test-msi.py --binary target/debug/blob.exe --allow-install
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-msi-checks
+          path: |
+            dist/*.msi*
+            msi-logs/*.log
+          if-no-files-found: ignore
+          retention-days: 7
       - run: npm install -g @modelcontextprotocol/inspector@2.19.0
       - run: python demo/inspector.py
       - run: maturin build --locked --out wheels
