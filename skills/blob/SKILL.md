@@ -6,7 +6,8 @@ description: Save findings and task checkpoints in Blob, or resume work saved by
 # Blob handoffs
 
 Use the five Blob MCP tools for the requested task. If they are unavailable,
-report that the client needs `blob connect <client> --skill` and a restart;
+report that the client needs `blob connect <client>` and a restart (add `--skill`
+where supported);
 do not silently substitute an unrelated memory service or initialize a new locker.
 
 ## Resume
@@ -44,7 +45,10 @@ any useful custom context. MCP automatically refreshes `repo`, `branch`, `commit
 out when continuing in this session's worktree; do not copy another session's
 old path. To target a different directory inside allowed roots, set `context.cwd`.
 Use `auto_context: false` only when deliberately supplying manual context for
-another checkout. Record decisions and evidence, not
+another checkout or using Symbiont's Blob broker. That broker accepts inline
+`content`, forbids `source` and `save_to`, and requires explicit checkpoint context.
+Symbiont supplies its protected run ID; keep its policy and approval checks in place.
+Record decisions and evidence, not
 private model reasoning. Use the version returned by `blob_resume` as
 `if_version` when updating a checkpoint, or `0` for a new task.
 

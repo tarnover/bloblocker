@@ -168,16 +168,13 @@ The MCP server's working directory is already allowed.
 
 ### Symbiont
 
-Symbiont supports Blob through stdio MCP with SchemaPin verification in
-v0.1.0-rc.3 and later. Initialize a locker if needed, then generate the connection settings:
+Blob supplies shared state; Symbiont controls tool policy, approvals and execution.
+The next release adds native setup and a protected local connection. See the
+[pairing guide](spec/SYMBIONT.md) for the required builds and a handoff example.
 
-```sh
-blob connect print
-```
-
-Use the printed `command`, `args` and `env` in Symbiont’s MCP server configuration.
-Keep the generated token private. The verification key is published at
-[blob.locker/.well-known/schemapin.json](https://blob.locker/.well-known/schemapin.json).
+Released Blob v0.1.2 exposes stdio MCP through `blob connect print` and publishes
+[SchemaPin verification keys](https://blob.locker/.well-known/schemapin.json).
+Do not mount a live locker or its credentials into a sandbox to make stdio setup work.
 
 ## Try a handoff
 
@@ -198,6 +195,8 @@ blob ckpt show readme-review
 blob ls projects/my-project
 blob log projects/my-project/readme-review.md
 ```
+
+The next release also adds [local activity logs and version diffs](spec/INSPECTION.md).
 
 Checkpoints pin artifact versions. Use the last checkpoint's `version` as
 `if_version` when updating; reload and reconcile on conflict. After a timeout, reread before

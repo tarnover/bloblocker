@@ -51,7 +51,8 @@ Choose your apps, save the recovery phrase, then restart the apps. Setup install
 the signed release, configures your terminal path and connects your clients.
 Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor, plus
 [Google Antigravity](QUICKSTART.md#google-antigravity) in v0.1.2 and later.
-[Symbiont](QUICKSTART.md#symbiont) connects through MCP with SchemaPin verification.
+[Symbiont](spec/SYMBIONT.md) pairs Blob's shared state with tool policy and protected
+run journals. Native setup and inspection commands are in development for the next release.
 
 On Windows, install the MSI and open **Set up Blob** from Start. It includes the
 required runtime and adds `blob` to your user PATH.
