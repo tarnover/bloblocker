@@ -21,7 +21,7 @@ package = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(package)
 
 
-def guided_setup(script, env, install_skills=True):
+def guided_setup(script, env, install_skills=True, connect_pi=True):
     from winpty import PtyProcess
     terminal = PtyProcess.spawn(['cmd.exe', '/D', '/C', str(script)], env=env, dimensions=(40, 180))
     chunks = queue.Queue()
@@ -30,7 +30,7 @@ def guided_setup(script, env, install_skills=True):
         try:
             while True:
                 chunks.put(terminal.read())
-        except EOFError:
+        except (EOFError, OSError):
             chunks.put(None)
 
     reader = threading.Thread(target=read, daemon=True)
@@ -51,6 +51,7 @@ def guided_setup(script, env, install_skills=True):
                 break
             output += chunk
             plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', output)
+            assert 'Setup stopped.' not in plain, 'Guided setup reported a connection or locker failure'
             # Answer only the recovery checks for this disposable locker. Never log its words.
             box = re.search(r'┌[^┘]+┘', plain)
             words = re.findall(r'[a-z]+', ' '.join(re.findall(r'│ (.*?) │', box[0]))) if box else []
@@ -65,14 +66,15 @@ def guided_setup(script, env, install_skills=True):
                 skill_answered = True
             shown_menus = plain.count('Choose 1-8:')
             if shown_menus > menus:
-                terminal.write('7' if menus == 0 else '8')
-                selected = menus > 0
+                selected = not connect_pi or menus > 0
+                terminal.write('8' if selected else '7')
                 menus = shown_menus
             if 'Press any key' in plain and not paused:
                 terminal.write('\r')
                 paused = True
         else:
-            raise TimeoutError('Guided setup did not finish')
+            raise TimeoutError(f'Guided setup did not finish (word checks={len(answered)}, '
+                               f'skills={skill_answered}, menus={menus}, finish={paused})')
         assert skill_answered and selected and 'Locker check passed.' in plain, \
             f'Guided setup did not complete (word checks={len(answered)}, app menu={selected}, finish={paused})'
         assert 'Hello from Blob' in plain, 'First-use result was not displayed'
@@ -101,6 +103,11 @@ def main(args):
     source = args.binary.resolve()
     msi = args.msi.resolve()
     expected_hash = hashlib.sha256(source.read_bytes()).digest()
+    # The fast packaging workflow uses an older signed binary without Pi.
+    # CI and release jobs exercise the new connector with their built binary.
+    connect_help = subprocess.check_output([str(source), 'connect', '--help'],
+                                           encoding='utf8', timeout=10)
+    has_pi = bool(re.search(r'\bpi\b', connect_help))
     old_version = '0.0.1'
     assert tuple(map(int, package.product_version(args.version).split('.'))) > (0, 0, 199)
 
@@ -159,9 +166,10 @@ def main(args):
             sentinel.write_text('keep user files')
 
             env['PI_CODING_AGENT_DIR'] = str(root / 'pi')
-            note = guided_setup(install / 'blob-setup.cmd', env)
+            note = guided_setup(install / 'blob-setup.cmd', env, connect_pi=has_pi)
             skill = root / 'pi/skills/blob/SKILL.md'
-            assert skill.read_bytes() == (ROOT / 'skills/blob/SKILL.md').read_bytes()
+            if has_pi:
+                assert skill.read_bytes() == (ROOT / 'skills/blob/SKILL.md').read_bytes()
             settings = tomllib.loads((home / 'config.toml').read_text(encoding='utf8'))
             assert settings['secret_mode'] == 'keyring', 'Expected native Credential Manager storage'
             check_bundled_runtime(home, install)
@@ -192,9 +200,11 @@ def main(args):
             msiexec('/i', older, 'downgrade', success=False)
             assert hashlib.sha256((install / 'blob.exe').read_bytes()).digest() == expected_hash
             # Existing-locker setup must also succeed without asking for another phrase.
-            skill.write_text('Keep this customized skill')
-            guided_setup(install / 'blob-setup.cmd', env, install_skills=False)
-            assert skill.read_text() == 'Keep this customized skill', 'Declining skills changed an existing skill'
+            if has_pi:
+                skill.write_text('Keep this customized skill')
+            guided_setup(install / 'blob-setup.cmd', env, install_skills=False, connect_pi=has_pi)
+            if has_pi:
+                assert skill.read_text() == 'Keep this customized skill', 'Declining skills changed an existing skill'
             stop()
             print('PASS: repair, downgrade rejection and setup with an existing locker')
 
