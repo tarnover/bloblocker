@@ -31,15 +31,18 @@ async fn four_processes() {
     for _ in 0..4 {
         processes.push(
             Command::new(std::env::current_exe().unwrap())
-                .args(["--ignored", "--exact", "worker"])
+                .args(["--ignored", "--exact", "worker", "--nocapture"])
                 .env("BLOB_TEST_PROCESS_DIR", dir.path())
-                .stdout(std::process::Stdio::null())
                 .spawn()
                 .unwrap(),
         );
     }
-    for mut p in processes {
-        assert!(p.wait().unwrap().success())
-    }
+    // Keep the test directory alive until all children have finished, even
+    // when one worker fails. Otherwise cleanup can mask the original failure.
+    let statuses: Vec<_> = processes
+        .into_iter()
+        .map(|mut p| p.wait().unwrap())
+        .collect();
+    assert!(statuses.iter().all(|s| s.success()), "{statuses:?}");
     assert_eq!(b.get("counter").await.unwrap().unwrap().0.as_ref(), b"800");
 }
