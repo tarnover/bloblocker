@@ -3,10 +3,11 @@
 Blob keeps encrypted, versioned state between agents. Symbiont authorizes tool
 calls, enforces approvals and sandbox policy, and records protected run journals.
 
-Native setup is for the next release: use Blob's `feature/symbiont-handoffs`
-branch and Symbiont's matching Blob broker change. Released binaries do not yet
-provide this connection. The governed runtime path requires Unix; Windows can
-configure Blob and test its local named-pipe transport.
+Requires Blob v0.2.0 or later and a Symbiont source build containing
+[the Blob broker](https://github.com/ThirdKeyAI/Symbiont/commit/6cd12b1213c2bbb5dc125ae313448db7c682225a)
+(merged into `main`; absent from Symbiont v3.0.1). Governed handoffs run on
+Linux and macOS. Windows supports Blob's connector and local named-pipe transport;
+Symbiont's governed broker is Unix-only.
 
 ## Connect a project
 

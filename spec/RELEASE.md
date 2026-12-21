@@ -1,6 +1,7 @@
-# blob.locker v0.1.2
+# blob.locker v0.2.0
 
-- Connect Google Antigravity and install the handoff skill with `blob connect antigravity --skill`.
-- Choose Antigravity during guided setup on macOS, Linux or Windows.
+- Connect Symbiont with scoped project credentials and headless token setup.
+- Inspect activity and saved versions with `blob log`, `blob diff` and `blob gc`.
+- Run the Windows ZIP without installing a separate Visual C++ runtime.
 
-[Install and verify](https://blob.locker/docs/signed-releases/)
+[Symbiont setup](https://blob.locker/docs/symbiont/) · [Install and verify](https://blob.locker/docs/signed-releases/)

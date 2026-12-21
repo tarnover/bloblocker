@@ -59,7 +59,7 @@ publisher signing (Authenticode) is not yet configured.
 
 **ZIP:** releases through v0.1.2 require the
 [Microsoft Visual C++ x64 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)
-to be installed separately. Prefer the MSI on a clean machine. Later ZIPs
+to be installed separately. Prefer the MSI on a clean machine. ZIPs from v0.2.0 onward
 include `vcruntime140.dll`. Extract the whole archive and keep the DLL beside
 `blob.exe`. Add the directory to your user PATH, then run `blob init` once and
 [connect your apps](../QUICKSTART.md#connect-more-apps). If switching to MSI, reconnect

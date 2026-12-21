@@ -5,6 +5,7 @@
 
 - Crate `blob-mcp`, built on the official Rust SDK **`rmcp`** (3.x; features `server`, `transport-io`, `macros`). Transport: **stdio only**.
 - Started by the agent client as `blob mcp`, with the token in env `BLOB_TOKEN`. `blob connect` writes this config; see the [quickstart](../QUICKSTART.md).
+- [Symbiont](SYMBIONT.md) uses a local daemon broker with the same five tool schemas; it does not launch `blob mcp`.
 - Exactly five tools: `blob_put`, `blob_get`, `blob_list`, `blob_checkpoint`, `blob_resume`.
 - Tool results return the JSON object as `structuredContent` and as a JSON text block for clients that ignore structured content. Errors set `isError: true` with:
 

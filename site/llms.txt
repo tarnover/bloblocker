@@ -9,10 +9,10 @@ and stored in a local folder or S3-compatible storage. Agents explicitly save
 and retrieve state; Blob does not collect conversations automatically.
 
 Supported agents include Claude Desktop, Claude Code, Codex, OpenCode, Cursor,
-Google Antigravity and Symbiont. Blob v0.1.2+ connects Antigravity with
-`blob connect antigravity --skill`. Symbiont pairs Blob with tool policy and SchemaPin
-verification. Native broker setup is in development for the next release; check
-the pairing guide's prerequisites.
+Google Antigravity and Symbiont. Use `blob connect antigravity --skill` for
+Antigravity. Blob v0.2.0 adds `blob connect symbiont`; governed handoffs require
+Linux/macOS and a compatible Symbiont source build. See the pairing guide for
+setup, tool policy and SchemaPin verification.
 
 ## Getting started
 
