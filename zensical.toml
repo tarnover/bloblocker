@@ -14,6 +14,7 @@ nav = [
   {"Get started" = [
     {"Setup & connections" = "quickstart.md"},
     {"Storage & recovery" = "storage.md"},
+    {"Agent guide" = "agents.md"},
     {"Agent skill" = "agent-skill.md"},
   ]},
   {"Reference" = [

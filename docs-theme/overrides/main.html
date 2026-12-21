@@ -4,6 +4,12 @@
   {% if page and page.meta %}
     {% set title = page.meta.title ~ " · blob.locker" %}
     {% set description = page.meta.description %}
+    <link rel="describedby" type="text/markdown" href="{{ config.extra.homepage }}llms.txt">
+    {% if page.meta.source_path == "agent-guide.md" %}
+      <link rel="alternate" type="text/markdown" href="{{ config.extra.homepage }}agent-guide.md">
+    {% elif page.meta.source_path == "skills/blob/SKILL.md" %}
+      <link rel="alternate" type="text/markdown" href="{{ config.extra.homepage }}skills/blob/SKILL.md">
+    {% endif %}
     <meta name="keywords" content="Blob docs, agent handoffs, MCP, shared context, encrypted storage">
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta property="og:type" content="article">

@@ -20,13 +20,13 @@ verification. See the quickstart for instructions.
 - [Quickstart](https://raw.githubusercontent.com/tarnover/bloblocker/main/QUICKSTART.md): Install, connect apps, save a first note and read it in another session.
 - [Signed installation](https://blob.locker/docs/signed-releases/): Linux/macOS installer, Windows MSI, release verification and upgrades.
 - [Google Antigravity setup](https://blob.locker/docs/quickstart/#google-antigravity): Native connection, handoff skill and manual setup.
-- [Blob skill](https://raw.githubusercontent.com/tarnover/bloblocker/main/skills/blob/SKILL.md): Agent instructions for saving, checkpointing and resuming work.
+- [Blob skill](https://blob.locker/skills/blob/SKILL.md): Installable agent instructions for saving, checkpointing and resuming work.
 
 ## Reference
 
-- [MCP tools](https://raw.githubusercontent.com/tarnover/bloblocker/main/spec/MCP.md): The five tools and their input/output contracts.
-- [Storage](https://raw.githubusercontent.com/tarnover/bloblocker/main/spec/STORAGE.md): Supported providers, setup and recovery.
-- [Security](https://raw.githubusercontent.com/tarnover/bloblocker/main/SECURITY.md): Trust boundaries and private reporting.
+- [MCP tools](https://blob.locker/docs/mcp/): The five tools and their input/output contracts. Blob runs locally over stdio; this website is not an MCP endpoint.
+- [Storage](https://blob.locker/docs/storage/): Supported providers, setup and recovery.
+- [Security](https://blob.locker/docs/security/): Trust boundaries and private reporting.
 
 ## Contributing
 

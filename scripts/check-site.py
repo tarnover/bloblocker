@@ -16,12 +16,16 @@ class Page(HTMLParser):
         super().__init__()
         self.ids, self.links, self.controls, self.canonical = set(), [], [], ''
         self.h1 = 0
+        self.title = ''
+        self._in_title = False
         self.metadata, self.structured_data = {}, []
         self._jsonld = None
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == 'title':
+            self._in_title = True
         if tag == 'meta':
             key = attrs.get('property') or attrs.get('name')
             if key:
@@ -46,10 +50,14 @@ class Page(HTMLParser):
             self.controls.extend(attrs.get(name, '').split())
 
     def handle_data(self, data):
+        if self._in_title:
+            self.title += data
         if self._jsonld is not None:
             self._jsonld += data
 
     def handle_endtag(self, tag):
+        if tag == 'title':
+            self._in_title = False
         if tag == 'script' and self._jsonld is not None:
             self.structured_data.append(json.loads(self._jsonld))
             self._jsonld = None
@@ -57,6 +65,8 @@ class Page(HTMLParser):
 
 def check_metadata(root, page, base, schema_type):
     meta = page.metadata
+    assert page.title.strip(), 'Missing page title'
+    assert page.canonical, 'Missing canonical URL'
     required = ('description', 'keywords', 'author', 'robots', 'og:title',
                 'og:description', 'og:type', 'og:site_name', 'og:url', 'og:image',
                 'og:image:type', 'og:image:width', 'og:image:height', 'og:image:alt',
@@ -133,6 +143,11 @@ def check(root):
     assert (root / 'install.sh').read_bytes() == installer.read_bytes(), 'Hosted installer differs from tested source'
     guide = Path(__file__).resolve().parent.parent / 'agent-guide.md'
     assert (root / 'agent-guide.md').read_bytes() == guide.read_bytes(), 'Hosted agent guide differs from repository source'
+    skill = guide.parent / 'skills/blob/SKILL.md'
+    assert (root / 'skills/blob/SKILL.md').read_bytes() == skill.read_bytes(), 'Hosted skill differs from bundled skill'
+    public_pages = [p for p in pages.values() if 'noindex' not in p.metadata.get('robots', '')]
+    assert len({p.title for p in public_pages}) == len(public_pages), 'Duplicate page titles'
+    assert len({p.metadata['description'] for p in public_pages}) == len(public_pages), 'Duplicate page descriptions'
     robots = (root / 'robots.txt').read_text()
     assert 'User-agent: *' in robots and 'Allow: /' in robots, 'Missing crawler policy'
     if pages['index.html'].canonical:

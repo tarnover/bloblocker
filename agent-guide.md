@@ -17,7 +17,7 @@ schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
 2. Run `blob connect <client>` and restart the client. Built-in clients are
    `claude-code`, `claude-desktop`, `codex`, `opencode`, `cursor` and `antigravity`.
    Add `--skill` for Claude Code, Codex, OpenCode or Antigravity to install the
-   [handoff skill](https://github.com/tarnover/bloblocker/blob/main/skills/blob/SKILL.md).
+   [handoff skill](https://blob.locker/skills/blob/SKILL.md).
 3. For other MCP clients, `blob connect print` emits a configuration for
    `blob mcp` with a scoped token. Keep that output private. The server uses
    local stdio; `https://blob.locker` is the documentation site, not an MCP endpoint.

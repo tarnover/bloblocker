@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = {
+    'agent-guide.md': ('agents', 'Agent guide', 'Connect AI agents to Blob, use its five MCP tools, and hand off versioned files and task checkpoints safely.'),
     'QUICKSTART.md': ('quickstart', 'Setup & connections', 'Install Blob, connect your apps, and carry a first note or task handoff into another session.'),
     'spec/STORAGE.md': ('storage', 'Storage & recovery', 'Choose local or S3-compatible storage, connect another machine, and recover your locker.'),
     'skills/blob/SKILL.md': ('agent-skill', 'Agent skill', 'The Blob workflow for saving findings, checkpointing tasks, and resuming work across agents.'),
