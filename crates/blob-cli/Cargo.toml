@@ -29,6 +29,7 @@ blob-core.workspace = true
 blob-backend.workspace = true
 hex.workspace = true
 jsonc-parser = { version = "=0.34.2", features = ["cst", "serde"] }
+similar = "=3.2.1"
 
 [[bin]]
 name = "blob"

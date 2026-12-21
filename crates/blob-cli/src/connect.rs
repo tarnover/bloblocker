@@ -26,6 +26,7 @@ pub async fn connect(
     preset: Option<&str>,
     config_file: Option<&Path>,
     opencode_format: Option<crate::opencode::Format>,
+    token_env: Option<&str>,
 ) -> Result<Value> {
     if ![
         "claude-code",
@@ -35,11 +36,12 @@ pub async fn connect(
         "antigravity",
         "claude-desktop",
         "print",
+        "symbiont",
     ]
     .contains(&client)
     {
         return Err(Error::invalid(
-            "Unknown client; use claude-code, codex, opencode, cursor, antigravity, claude-desktop or print",
+            "Unknown client; use claude-code, codex, opencode, cursor, antigravity, claude-desktop, symbiont or print",
         ));
     }
     if opencode_format.is_some() && client != "opencode" {
@@ -48,6 +50,27 @@ pub async fn connect(
         ));
     }
     // Validate config before creating or revoking any connection token.
+    let symbiont = if client == "symbiont" {
+        Some(crate::symbiont::Config::load(config_file)?)
+    } else {
+        None
+    };
+    if let Some(name) = token_env {
+        if name.is_empty()
+            || name.len() > 128
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            return Err(Error::invalid("Invalid token environment variable name"));
+        }
+        if !scopes.is_empty() || preset.is_some() {
+            return Err(Error::invalid(
+                "--token-env uses an existing scoped token; omit scope options",
+            ));
+        }
+        return symbiont
+            .ok_or_else(|| Error::invalid("--token-env requires the symbiont client"))?
+            .write(None, Some(name));
+    }
     let opencode = if client == "opencode" {
         Some(crate::opencode::Config::load(config_file, opencode_format).await?)
     } else {
@@ -114,6 +137,9 @@ pub async fn connect(
         }
     };
     let executable = std::env::current_exe().map_err(|_| Error::internal())?;
+    if let Some(config) = symbiont {
+        return config.write(Some(&token_path), None);
+    }
     let mut env = json!({"BLOB_TOKEN":token});
     if let Some(p) = &home {
         env["BLOB_HOME"] = json!(p);

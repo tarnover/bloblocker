@@ -1,4 +1,5 @@
 //! Local daemon: authentication, authorization, dispatch and lifecycle.
+mod activity;
 pub mod auth;
 pub mod config;
 mod service;
@@ -207,12 +208,20 @@ async fn serve(stream: Stream, state: Arc<State>) -> Result<()> {
             .await?;
             break;
         }
+        let audit_method = if request.method == "mcp.call" {
+            service::broker_method(request.params["name"].as_str().unwrap_or(""))
+                .unwrap_or("unknown")
+        } else {
+            request.method.as_str()
+        };
         let result = if request.jsonrpc != "2.0" {
             Err(Error::invalid("Expected JSON-RPC 2.0"))
+        } else if let Err(error) = blob_ipc::validate_run_id(request.run_id.as_deref()) {
+            Err(error)
         } else {
             state.dispatch(&who, &request.method, request.params).await
         };
-        audit(&who, &request.method, &result)?;
+        audit(&who, audit_method, request.run_id.as_deref(), &result)?;
         let stopping = request.method == "admin.stop" && result.is_ok();
         send(&mut stream, request.id, result).await?;
         if stopping {
@@ -240,15 +249,25 @@ async fn authenticated_frame<R: tokio::io::AsyncBufRead + Unpin>(
     }
 }
 
-fn audit(who: &auth::Identity, method: &str, result: &Result<Value>) -> Result<()> {
+fn audit(
+    who: &auth::Identity,
+    method: &str,
+    run_id: Option<&str>,
+    result: &Result<Value>,
+) -> Result<()> {
     let op = match method {
         "obj.put" | "obj.get" | "obj.list" | "obj.stat" | "obj.versions" | "obj.restore"
         | "obj.delete" | "ckpt.save" | "ckpt.resume" | "ns.list" | "ns.config" | "token.create"
         | "token.list" | "token.revoke" | "token.rotate_admin" | "admin.status" | "admin.gc"
-        | "admin.doctor" | "admin.import" | "admin.export" | "admin.stop" => method,
+        | "admin.doctor" | "admin.import" | "admin.export" | "admin.stop" | "admin.audit"
+        | "mcp.tools" => method,
         _ => "unknown",
     };
-    let line = json!({"ts":blob_core::now(),"token_id":who.id,"op":op,"version":result.as_ref().ok().and_then(|v|v.get("version")),"result":result.as_ref().map_or_else(|e|e.code.as_str(),|_|"ok")});
+    let success = result.as_ref().ok();
+    let line = json!({"ts":blob_core::now(),"token_id":who.id,"agent":who.name,"op":op,
+        "uri":success.and_then(|v|v.get("uri")),"namespace":success.and_then(|v|v.get("namespace")),
+        "run_id":run_id.filter(|id| blob_ipc::validate_run_id(Some(id)).is_ok()),
+        "version":success.and_then(|v|v.get("version")),"result":result.as_ref().map_or_else(|e|e.code.as_str(),|_|"ok")});
     let p = blob_client::home()?.join("audit.log");
     let mut opts = std::fs::OpenOptions::new();
     opts.create(true).append(true);
