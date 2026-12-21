@@ -16,7 +16,8 @@
   <a href="#python"><img src="https://img.shields.io/badge/SDK-Python-3776ab?style=flat" alt="SDK: Python"></a>
   <a href="spec/STORAGE.md"><img src="https://img.shields.io/badge/storage-local%20%2B%20S3-416b86?style=flat" alt="Storage: local and S3-compatible"></a>
   <a href="spec/MCP.md"><img src="https://img.shields.io/badge/MCP-5%20tools-8b1aff?style=flat" alt="MCP: 5 tools"></a>
-  <a href="spec/VERIFICATION.md"><img src="https://img.shields.io/badge/status-prerelease-b7791f?style=flat" alt="Status: prerelease"></a>
+  <a href="https://github.com/tarnover/bloblocker/releases/latest"><img src="https://img.shields.io/github/v/release/tarnover/bloblocker?style=flat&amp;color=4c9b78" alt="Latest release"></a>
+  <a href="QUICKSTART.md#install"><img src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-416b86?style=flat" alt="Platforms: Linux, macOS and Windows"></a>
 </p>
 
 <p align="center">
@@ -34,7 +35,13 @@ Encrypted on your machine. Stored where you choose.
 
 ## Get started
 
-On macOS or Linux, paste this into your terminal:
+| Platform | Supported builds | Install |
+|---|---|---|
+| Linux | x86_64 and ARM64, glibc 2.28+ | Terminal command below |
+| macOS | Apple Silicon and Intel | Terminal command below |
+| Windows 11 | x64 | [Verified MSI setup](spec/SIGNED-RELEASES.md#windows-11-x64) |
+
+On Linux or macOS, paste this into your terminal:
 
 ```sh
 curl -fsSL https://blob.locker/install.sh | sh
@@ -46,7 +53,8 @@ Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor, plus
 [Google Antigravity](QUICKSTART.md#google-antigravity) in v0.1.2 and later.
 [Symbiont](QUICKSTART.md#symbiont) connects through MCP with SchemaPin verification.
 
-On Windows 11 x64, use the [Windows setup](spec/SIGNED-RELEASES.md#windows-11-x64).
+On Windows, install the MSI and open **Set up Blob** from Start. It includes the
+required runtime and adds `blob` to your user PATH.
 
 Try the [first-note walkthrough](https://blob.locker/#first-use) to see a note
 carry over to another chat or agent.
@@ -105,7 +113,8 @@ BLOB_BINARY="$PWD/target/debug/blob" python3 demo/e2e.py
 ```
 
 Use disposable test lockers and keep secrets out of commits. Keep docs and release
-notes focused on usage and user-facing changes. See [website development](site/README.md)
+notes focused on usage and user-facing changes. For Windows PowerShell commands,
+see [native acceptance](spec/ACCEPTANCE.md#windows-11-x64). See [website development](site/README.md)
 for site changes.
 
 ## Security

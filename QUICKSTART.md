@@ -2,7 +2,10 @@
 
 ## Install
 
-On macOS or Linux:
+### Linux and macOS
+
+Supports Linux x86_64/ARM64 with glibc 2.28+, and Apple Silicon/Intel Macs.
+Run in Terminal:
 
 ```sh
 curl -fsSL https://blob.locker/install.sh | sh
@@ -14,7 +17,12 @@ creates a local locker if needed and connects your clients. Existing lockers
 are kept. Setup saves and reads a small test note, then shows a prompt for your
 connected app and the exact result to expect. Open a new terminal to use `blob`.
 
-On Windows 11 x64, follow [Windows setup](spec/SIGNED-RELEASES.md#windows-11-x64).
+### Windows 11 x64
+
+Follow [verified MSI setup](spec/SIGNED-RELEASES.md#windows-11-x64), then open
+**Set up Blob** from Start. Choose your apps, save the recovery phrase and
+complete the first-note check. The MSI includes the required runtime and adds
+`blob` to your user PATH. Open a new PowerShell window and restart connected apps.
 
 ## See it work
 
@@ -38,7 +46,7 @@ For handoffs, research, shared guidelines and parallel work, try the
 
 ## Install options
 
-For installation only, use `sh -s -- --no-setup` at the end of the command.
+On Linux/macOS, for installation only, use `sh -s -- --no-setup` at the end of the command.
 Add `--no-modify-path` to leave shell files unchanged, or `--prefix PATH` to
 choose the install directory. [Read the installer](https://blob.locker/install.sh).
 
@@ -49,9 +57,14 @@ cargo build --release -p blob-cli --locked
 export PATH="$PWD/target/release:$PATH"
 ```
 
+On Windows, build with the MSVC Rust toolchain and Visual C++ build tools. In
+PowerShell, run the same `cargo build` command, then set
+`$env:Path = "$PWD\target\release;$env:Path"` instead of `export PATH`.
+
 See [signed releases](spec/SIGNED-RELEASES.md) for manual verification. To upgrade,
-repeat the installer, then restart the daemon and clients when idle:
-`blob daemon stop` followed by `blob daemon start`. Do not reinitialize the locker.
+stop the daemon and close connected apps when idle. Rerun the Linux/macOS installer
+or install the newer Windows MSI, then run `blob daemon start` and reopen the apps.
+Do not reinitialize the locker.
 
 For an older locker, follow the [storage upgrade](spec/STORAGE.md#upgrade-an-older-locker):
 upgrade all clients, pause writes and GC, back up the store, then migrate its
@@ -67,7 +80,8 @@ blob doctor
 ```
 
 Write down the recovery phrase privately and complete the word checks. Recovery
-requires both the phrase and stored data. If no OS keyring is available, Blob
+requires both the phrase and stored data. Blob uses Linux Secret Service,
+macOS Keychain or Windows Credential Manager when available. Otherwise it
 asks for a passphrase; use `blob daemon start` to unlock after restarting.
 Keep both secrets out of agent prompts and repository files.
 

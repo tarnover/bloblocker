@@ -2,7 +2,9 @@
 
 > Open-source encrypted files and task checkpoints shared across AI agents and sessions.
 
-The Linux, macOS and Windows client connects apps through MCP. Content is encrypted locally
+Published builds support Linux x86_64/ARM64 (glibc 2.28+), macOS Apple Silicon/Intel,
+and Windows 11 x64. Use the shell installer on Linux/macOS or the verified MSI on
+Windows. The client connects apps through MCP. Content is encrypted locally
 and stored in a local folder or S3-compatible storage. Agents explicitly save
 and retrieve state; Blob does not collect conversations automatically.
 
@@ -15,6 +17,7 @@ verification. See the quickstart for instructions.
 
 - [User guide and prompt recipes](https://blob.locker/docs/): First note, agent handoffs, research, shared guidelines, decision logs and parallel sessions.
 - [Quickstart](https://raw.githubusercontent.com/tarnover/bloblocker/main/QUICKSTART.md): Install, connect apps, save a first note and read it in another session.
+- [Signed installation](https://blob.locker/docs/signed-releases/): Linux/macOS installer, Windows MSI, release verification and upgrades.
 - [Google Antigravity setup](https://blob.locker/docs/quickstart/#google-antigravity): Native connection, handoff skill and manual setup.
 - [Blob skill](https://raw.githubusercontent.com/tarnover/bloblocker/main/skills/blob/SKILL.md): Agent instructions for saving, checkpointing and resuming work.
 

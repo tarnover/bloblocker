@@ -4,7 +4,7 @@ Blob uses local directories or S3-compatible storage. Local storage is the defau
 
 | Backend | Status |
 |---|---|
-| Local directory | Tested on Linux and macOS |
+| Local directory | Tested on Linux, macOS and Windows 11 x64 (NTFS) |
 | AWS S3, Cloudflare R2, DigitalOcean Spaces, Vultr | Live conformance and handoff/recovery tests pass |
 | MinIO, RustFS 1.0.7 | Local-server conformance and handoff/recovery tests pass |
 | Google Cloud Storage XML API | Unsupported: failed required S3 write preconditions |
@@ -15,8 +15,9 @@ See [verification](VERIFICATION.md) and [benchmarks](PERFORMANCE.md).
 ## Local storage
 
 New lockers created by guided setup use local storage. Objects live in
-`~/.blob/store` by default, or `$BLOB_HOME/store` when overridden. `BLOB_HOME` holds local configuration and
-daemon state even when objects are stored in S3.
+`~/.blob/store` on Linux/macOS or `$HOME\.blob\store` on Windows. Setting
+`BLOB_HOME` changes the locker directory; objects live in its `store` subdirectory.
+`BLOB_HOME` holds local configuration and daemon state even when objects are stored in S3.
 
 See the [quickstart](../QUICKSTART.md) for installation and app connections.
 
@@ -33,6 +34,10 @@ blob init --backend s3 --bucket YOUR_BUCKET --prefix blob/ --region YOUR_REGION
 blob doctor --backend-probe
 blob connect claude-code --skill
 ```
+
+On Windows PowerShell, replace the `export` line with
+`$env:BLOB_HOME = "$HOME\.blob-remote"`; the `blob` commands are the same.
+Use `$env:AWS_PROFILE = 'PROFILE_NAME'` to select an AWS profile in PowerShell.
 
 For other providers, add `--endpoint https://YOUR_S3_ENDPOINT` and use their
 required region. Start with a dedicated empty prefix. Initialization checks

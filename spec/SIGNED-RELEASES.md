@@ -4,10 +4,16 @@ Releases include Linux/macOS CLI archives, Windows x64 installers and ZIPs, and
 Python wheels. Windows wheels contain the SDK client only. Cosign signs the
 checksum manifest through GitHub Actions and Sigstore.
 
+| Platform | Release builds | Recommended installation |
+|---|---|---|
+| Linux | x86_64 and ARM64, glibc 2.28+ | [Shell installer](#install-a-published-signed-cli) |
+| macOS | Apple Silicon and Intel | [Shell installer](#install-a-published-signed-cli) |
+| Windows 11 | x64 | [MSI](#windows-11-x64) |
+
 ## Windows 11 x64
 
-The MSI is included in v0.1.1 and later; v0.1.0 uses the ZIP. It installs for your
-Windows user, adds `blob` to PATH, and adds **Set up Blob** to the Start menu.
+Use the MSI included in v0.1.1 and later. It installs for your Windows user,
+bundles the Visual C++ runtime, adds `blob` to PATH, and adds **Set up Blob** to the Start menu.
 Setup creates your locker, connects apps, and shows a working save/read example.
 
 Use PowerShell with [Cosign 3+](https://docs.sigstore.dev/cosign/system_config/installation/)
@@ -51,7 +57,10 @@ from Start. Open a new terminal to use `blob`. The install directory is
 `%LOCALAPPDATA%\Programs\blob.locker`. Cosign verification is provided; Windows
 publisher signing (Authenticode) is not yet configured.
 
-**ZIP:** add its directory to your user PATH, then run `blob init` once and
+**ZIP:** releases through v0.1.2 require the
+[Microsoft Visual C++ x64 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)
+to be installed separately. Prefer the MSI on a clean machine. Extract the whole
+archive and add its directory to your user PATH, then run `blob init` once and
 [connect your apps](../QUICKSTART.md#connect-more-apps). If switching to MSI, reconnect
 your apps so they use the new executable path; remove the old ZIP directory from PATH.
 
@@ -82,6 +91,8 @@ its Credential Manager entries and any external storage. Upgrading or
 removing the executable leaves them intact.
 
 ## Install a published signed CLI
+
+On Linux or macOS, the installer selects the archive for your architecture:
 
 ```sh
 curl -fsSL https://blob.locker/install.sh | sh
