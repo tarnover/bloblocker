@@ -1,0 +1,69 @@
+{
+  "status": "passed",
+  "task": "build-fix-15bea6eb",
+  "namespace": "projects/demos/handoff-15bea6eb",
+  "first_checkpoint_version": 1,
+  "final_checkpoint_version": 2,
+  "commit": "230c25cd3ee1a549694f7fdf8144c0b162b5fba8",
+  "tests": "7 passed",
+  "claude_tools": [
+    "Read",
+    "Bash",
+    "Bash",
+    "Read",
+    "Read",
+    "Read",
+    "Read",
+    "Bash",
+    "Bash",
+    "mcp__blob__blob_put",
+    "mcp__blob__blob_put",
+    "mcp__blob__blob_checkpoint"
+  ],
+  "codex_tools": [
+    "blob_resume",
+    "blob_get",
+    "blob_get",
+    "blob_put",
+    "blob_checkpoint"
+  ],
+  "duration_seconds": 104.333358,
+  "phases": [
+    {
+      "time": 0.183151,
+      "title": "BLOB.LOCKER  /  A REAL CROSS-AGENT HANDOFF"
+    },
+    {
+      "time": 2.216918,
+      "title": "1 / CLAUDE CODE \u2014 INVESTIGATE AND SAVE"
+    },
+    {
+      "time": 34.348134,
+      "title": "2 / CLAUDE CLOSED \u2014 THE CHECKPOINT REMAINS"
+    },
+    {
+      "time": 37.348323,
+      "title": "3 / FRESH CODEX SESSION \u2014 RESUME AND FINISH"
+    },
+    {
+      "time": 97.301341,
+      "title": "4 / VERIFIED \u2014 SEVEN TESTS PASS"
+    },
+    {
+      "time": 100.302968,
+      "title": "BLOB.LOCKER  /  KEEP THE WORK. CHANGE THE AGENT."
+    }
+  ],
+  "clients": {
+    "claude": "2.1.353",
+    "codex": "0.179.0",
+    "blob": "0.2.0"
+  },
+  "capture": "Actual non-interactive Claude Code and Codex sessions on a synthetic app. Public messages and tool results rendered in a terminal; long output excerpted and paths shortened. Sessions joined; an intervening CLI setup error and pause are omitted. The short video displays selected tool fields and public messages with edited pacing.",
+  "recorded_at": "2026-12-21",
+  "short_video_seconds": 48.0,
+  "transcript": "handoff-transcript.txt",
+  "terminal_recording": "handoff.cast",
+  "public_events": "handoff-events.json",
+  "full_video_seconds": 105.08
+}

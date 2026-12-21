@@ -1,11 +1,10 @@
 # Fix a failed build across agents
 
-**The moment:** the first agent has found the bug, but you need to switch sessions.
-The next one gets the evidence and a next step without a pasted conversation.
-The replay uses real Blob with scripted MCP sessions, not Claude Code or Codex.
-Use the prompts below to try those agents yourself.
+Claude Code investigates a failing build, saves its findings in Blob, and stops.
+A fresh Codex session reads the evidence and finishes the fix without the old
+conversation. Watch the real handoff, then try it with your agents.
 
-<!-- demo:handoff -->
+<!-- recording:handoff -->
 
 ## Try it yourself
 
@@ -44,7 +43,10 @@ All seven tests pass, the fix is committed locally, and the checkpoint is done
 with verification attached. The new session can show a finding and a completed
 check it retrieved from Blob, without the old conversation.
 
-In the scripted replay, a separate check confirms that zero-size input is rejected. The next
+## Automated check
+
+This separate replay uses scripted MCP sessions with real Blob, without model calls.
+A check confirms that zero-size input is rejected. The next
 session retrieves that result and the original finding even after a newer note
 has been saved. Pinned references preserve the intended revision while it is retained.
 
@@ -53,5 +55,7 @@ To run just the scripted check:
 ```sh
 python3 examples/demos.py run handoff
 ```
+
+<!-- demo:handoff -->
 
 [Next: compare two worktrees](worktrees.md) · [All demos](README.md)

@@ -41,7 +41,7 @@ class Page(HTMLParser):
             assert 'alt' in attrs, 'Image missing alternative text'
         if tag == 'link' and attrs.get('rel') == 'canonical':
             self.canonical = attrs['href']
-        for name in ('src', 'href'):
+        for name in ('src', 'href', 'poster'):
             if name in attrs:
                 self.links.append(attrs[name])
         if attrs.get('srcset'):

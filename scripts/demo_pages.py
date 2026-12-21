@@ -42,4 +42,21 @@ def player(scenario, base_path):
 
 
 def render_demos(content, base_path):
+    content = content.replace('<!-- recording:handoff -->', recording(base_path))
     return re.sub(r'<!-- demo:([a-z]+) -->', lambda match: player(match[1], base_path), content)
+
+
+def recording(base_path):
+    media = escape(base_path) + 'demos/media/'
+    return ('<figure class="recorded-demo">'
+        '<video controls playsinline preload="none" width="1280" height="720" '
+        'aria-label="Claude Code hands a bug investigation to Codex through Blob" '
+        'poster="' + media + 'handoff-poster.webp">'
+        '<source src="' + media + 'handoff-demo.mp4" type="video/mp4">'
+        '<a href="' + media + 'handoff-demo.mp4">Watch the handoff demo</a></video>'
+        '<figcaption><strong>48 seconds · Real agent sessions.</strong> '
+        'Selected CLI output, edited for length. Silent video. '
+        '<a href="' + media + 'handoff-full.mp4">Full capture (1:45)</a> · '
+        '<a href="' + media + 'handoff-transcript.txt">Transcript</a> · '
+        '<a href="' + media + 'handoff-run.json">Run details</a>'
+        '</figcaption></figure>')

@@ -9,9 +9,9 @@ surviving a change of agent or session.
 | [Compare work across branches](worktrees.md) · 10 minutes | Two workers publish evidence; a reviewer chooses and merges. |
 | [Hand over an incident](incident.md) · 5 minutes | The next responder continues without repeating completed checks. |
 
-Each walkthrough has a replay and prompts for your own agents. Replays come
-from **scripted MCP sessions using real Blob**, with no model calls. The job app
-and incident are offline fixtures.
+The failed-build demo includes a real Claude Code → Codex video. Every walkthrough
+also has prompts for your agents and an automated replay from **scripted MCP
+sessions using real Blob**, with no model calls. The app and incident are offline fixtures.
 
 ## Run the examples
 

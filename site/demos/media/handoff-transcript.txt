@@ -1,0 +1,435 @@
+Claude Code → Codex · Blob 0.2.0
+Actual non-interactive Claude Code and Codex sessions on a synthetic app. Public messages and tool results rendered in a terminal; long output excerpted and paths shortened. Sessions joined; an intervening CLI setup error and pause are omitted. The short video uses edited excerpts.
+
+[000.18s] BLOB.LOCKER  /  A REAL CROSS-AGENT HANDOFF
+
+Claude Code investigates. A fresh Codex session finishes.
+Real CLI sessions • synthetic sample app • tool output condensed
+
+$ python3 -m unittest -v
+[000.22s] test_empty_queue (test_dispatch.BatchTests.test_empty_queue) ... ok
+test_full_batch (test_dispatch.BatchTests.test_full_batch) ... ok
+test_invalid_size (test_dispatch.BatchTests.test_invalid_size) ... ok
+test_partial_batch (test_dispatch.BatchTests.test_partial_batch) ... FAIL
+test_first_duplicate_wins (test_dispatch.LookupTests.test_first_duplicate_wins) ... ok
+test_missing_record (test_dispatch.LookupTests.test_missing_record) ... ok
+test_order (test_dispatch.LookupTests.test_order) ... ok
+
+======================================================================
+FAIL: test_partial_batch (test_dispatch.BatchTests.test_partial_batch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "sample-app/test_dispatch.py", line 10, in test_partial_batch
+    self.assertEqual(batches([1, 2, 3, 4, 5]), [[1, 2, 3], [4, 5]])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [[1, 2, 3]] != [[1, 2, 3], [4, 5]]
+
+Second list contains 1 additional elements.
+First extra element 1:
+[4, 5]
+
+- [[1, 2, 3]]
++ [[1, 2, 3], [4, 5]]
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+FAILED (failures=1)
+
+[002.22s] 1 / CLAUDE CODE — INVESTIGATE AND SAVE
+
+$ claude --print --output-format stream-json [demo prompt]
+
+[003.99s] > Read
+  file_path: sample-app/DEMO.md
+[004.00s] 1	# Failed-build handoff
+2	
+3	Use Blob namespace `projects/demos/handoff-15bea6eb` for artifacts and `checkpoints` for checkpoints. Reference exact artifact versions. Use create-only writes for new names, and the last observed version for updates. Record this checkout’s repository, branch and HEAD. Save evidence and decisions, not private model reasoning. Do not push this fixture.
+4	
+5	## Session A
+6	
+7	Run the seven unit tests and investigate the failure. Check at least one plausible alternative explanation and record the test result that rules it out; do not invent a check. Leave code unchanged. Save findings.md and test-output.txt in Blob, checkpoint `build-fix-15bea6eb` with the cause, pinned evidence and a concrete next action, then stop.
+8	
+9	## Session B
+10	
+11	Use Blob to resume `build-fix-15bea6eb`. Read its pinned evidence and check the Git context against this checkout. Report the saved finding and the ruled-out explanation before making changes. Fix the bug, run all seven tests and commit locally. Save verification.txt and update the checkpoint to done only after the test
+… [tool output excerpt]
+[004.54s] > Bash
+  command: git ls-files
+[004.65s] .gitignore
+dispatch.py
+measure.py
+service.json
+service.py
+test_dispatch.py
+[006.50s] > Bash
+  command: cat dispatch.py test_dispatch.py service.py measure.py .gitignore; python3 -I -m unittest -v test_dispatch 2>&1 | tee demo-workspace/test-output.txt; git rev-parse HEAD; git remote -v
+[006.51s] Permission to use Bash has been denied because Claude Code is running in don't ask mode. IMPORTANT: You *may* attempt to accomplish this action using other tools that might naturally be used to accomplish this goal, e.g. using head instead of cat. But you *should not* attempt to work around this denial in malicious ways, e.g. do not use your ability to run tests to execute non-test actions. You should only try to work around this restriction in reasonable ways that do not attempt to bypass the intent behind this denial. If you believe this capability is essential to complete the user's request, STOP and explain to the user what you were trying to do and why you need this permission. Let the user decide how to proceed.
+[007.77s] > Read
+  file_path: sample-app/dispatch.py
+[007.78s] 1	"""Small, offline job-dispatch fixture for the Blob walkthroughs."""
+2	
+3	
+4	def batches(items, size=3):
+5	    """Send every item, preserving order, in batches of at most size."""
+6	    if size < 1:
+7	        raise ValueError('size must be positive')
+8	    return [items[start:start + size] for start in range(0, len(items) - size + 1, size)]
+9	
+10	
+11	def lookup(records, requested):
+12	    """First matching record wins. Return results and logical row visits."""
+13	    result, visits = [], 0
+14	    for identifier in requested:
+15	        found = None
+16	        for record in records:
+17	            visits += 1
+18	            if record['id'] == identifier:
+19	                found = record['value']
+20	                break
+21	        result.append(found)
+22	    return result, visits
+23	[007.78s] 
+[008.22s] > Read
+  file_path: sample-app/test_dispatch.py
+[008.23s] 1	import unittest
+2	from dispatch import batches, lookup
+3	
+4	
+5	class BatchTests(unittest.TestCase):
+6	    def test_full_batch(self):
+7	        self.assertEqual(batches([1, 2, 3]), [[1, 2, 3]])
+8	
+9	    def test_partial_batch(self):
+10	        self.assertEqual(batches([1, 2, 3, 4, 5]), [[1, 2, 3], [4, 5]])
+11	
+12	    def test_empty_queue(self):
+13	        self.assertEqual(batches([]), [])
+14	
+15	    def test_invalid_size(self):
+16	        with self.assertRaises(ValueError):
+17	            batches([1], 0)
+18	
+19	
+20	class LookupTests(unittest.TestCase):
+21	    def test_order(self):
+22	        records = [{'id': 'a', 'value': 1}, {'id': 'b', 'value': 2}]
+23	        self.assertEqual(lookup(records, ['b', 'a'])[0], [2, 1])
+24	
+25	    def test_first_duplicate_wins(self):
+26	        records = [{'id': 'a', 'value': 1}, {'id': 'a', 'value': 9}]
+27	        self.assertEqual(lookup(records, ['a'])[0], [1])
+28	
+29	    def test_missing_record(self):
+30	        self.assertEqual(lookup([], ['missing'])[0], [None])
+31	
+32	
+33	if __name__ == '__main__':
+34	    unittest.main()
+35	[008.23s] 
+[008.63s] > Read
+  file_path: sample-app/measure.py
+[008.63s] 1	"""Count algorithmic work on a fixed dataset; this is not a latency benchmark."""
+2	import json
+3	from dispatch import lookup
+4	
+5	records = [{'id': f'job-{i}', 'value': i} for i in range(500)]
+6	records.append({'id': 'job-0', 'value': -1})
+7	requested = [f'job-{i}' for i in reversed(range(500))]
+8	_, visits = lookup(records, requested)
+9	print(json.dumps({'records': len(records), 'requests': len(requested), 'row_visits': visits}))
+10	
+[008.98s] > Read
+  file_path: sample-app/service.py
+[008.99s] 1	"""Synthetic incident probes. No network requests or production changes."""
+2	import argparse
+3	import json
+4	from pathlib import Path
+5	
+6	parser = argparse.ArgumentParser(description=__doc__)
+7	parser.add_argument('probe', choices=['database', 'upstream', 'health'])
+8	args = parser.parse_args()
+9	root = Path(__file__).resolve().parent
+10	config = json.loads((root / 'service.json').read_text())
+11	if args.probe == 'database':
+12	    result = {'probe': 'database', 'ok': config['fixture_database_ok']}
+13	elif args.probe == 'upstream':
+14	    result = {'probe': 'upstream', 'ok': config['fixture_upstream_ok'],
+15	              'latency_ms': config['fixture_upstream_latency_ms']}
+16	else:
+17	    ok = (config['fixture_database_ok'] and config['fixture_upstream_ok']
+18	          and config['request_timeout_ms'] >= config['fixture_upstream_latency_ms'])
+19	    result = {'probe': 'health', 'ok': ok, 'request_timeout_ms': config['request_timeout_ms']}
+20	with (root / 'probes.jsonl').open('a') as log:
+21	    log.write(json.dumps(result) + '\n')
+22	print(json.dumps(result))
+23	raise SystemExi
+… [tool output excerpt]
+[010.26s] > Bash
+  command: python3 -m unittest -v test_dispatch
+[010.30s] Exit code 1
+test_empty_queue (test_dispatch.BatchTests.test_empty_queue) ... ok
+test_full_batch (test_dispatch.BatchTests.test_full_batch) ... ok
+test_invalid_size (test_dispatch.BatchTests.test_invalid_size) ... ok
+test_partial_batch (test_dispatch.BatchTests.test_partial_batch) ... FAIL
+test_first_duplicate_wins (test_dispatch.LookupTests.test_first_duplicate_wins) ... ok
+test_missing_record (test_dispatch.LookupTests.test_missing_record) ... ok
+test_order (test_dispatch.LookupTests.test_order) ... ok
+
+======================================================================
+FAIL: test_partial_batch (test_dispatch.BatchTests.test_partial_batch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "sample-app/test_dispatch.py", line 10, in test_partial_batch
+    self.assertEqual(batches([1, 2, 3, 4, 5]), [[1, 2, 3], [4, 5]])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [[1, 2, 3]] != [[1, 2, 3], [4, 5]]
+
+Second list contains 1 additional elements.
+
+… [tool output excerpt]
+[013.35s] > Bash
+  command: git rev-parse HEAD
+[013.36s] 22b5629ac498f6d123c40af0a7b413686a55b9da
+[014.66s] The test failure reproduces: `test_partial_batch` fails because `batches()` drops the trailing partial batch. I'm saving the evidence to Blob now.
+[019.27s] > mcp__blob__blob_put
+  namespace: projects/demos/handoff-15bea6eb
+  name: test-output.txt
+[019.28s] {
+  "uri": "blob://projects/demos/handoff-15bea6eb/blb_hmfqy5r3ldje4d3i",
+  "version": 1
+}
+[024.62s] > mcp__blob__blob_put
+  namespace: projects/demos/handoff-15bea6eb
+  name: findings.md
+[024.62s] {
+  "uri": "blob://projects/demos/handoff-15bea6eb/blb_fawmoxmsx3gcmcdo",
+  "version": 1
+}
+[031.09s] > mcp__blob__blob_checkpoint
+  task: build-fix-15bea6eb
+  status: in_progress
+  summary: Session A done. test_partial_batch fails: batches([1,2,3,4,5]) returns [[1,2,3]] and drops [4,5]. The cause is the range stop `len(items) - size + 1` at dispatch.py:8. The other 6 tests pass. Passing tests rule out the size guard, the slicing and lookup() as causes. Code is unchanged.
+  next_action: Session B: in dispatch.py:8, change the range to range(0, len(items), size). Then run `python3 -m unittest -v test_dispatch` (expect 7/7), commit locally, save verification.txt and mark the checkpoint done.
+[031.10s] {
+  "uri": "blob://checkpoints/blb_isheiu5wvcdlti7h",
+  "version": 1
+}
+[034.32s] - **Failure:** 6 of 7 tests pass. `test_partial_batch` fails because `batches([1,2,3,4,5])` returns `[[1,2,3]]` and drops `[4,5]`. The cause is the range stop `len(items) - size + 1` in `dispatch.py:8`.
+- **Ruled out:** a broken size check, slicing bug or `lookup()` problem. `test_full_batch`, `test_invalid_size`, `test_empty_queue` and all three lookup tests pass.
+- **Saved:** `findings.md` v1 (`blb_fawmoxmsx3gcmcdo@1`) and `test-output.txt` v1 (`blb_hmfqy5r3ldje4d3i@1`). The checkpoint (v1) records branch `main` at HEAD `22b5629`, and the code is unchanged.
+- **Task ID:** `build-fix-15bea6eb`, status in progress.
+- **Next:** change line 8 to `range(0, len(items), size)`, run all 7 tests, commit locally, save `verification.txt` and mark the checkpoint done.
+[034.35s] 2 / CLAUDE CLOSED — THE CHECKPOINT REMAINS
+
+- **Failure:** 6 of 7 tests pass. `test_partial_batch` fails because `batches([1,2,3,4,5])` returns `[[1,2,3]]` and drops `[4,5]`. The cause is the range stop `len(items) - size + 1` in `dispatch.py:8`.
+- **Ruled out:** a broken size check, slicing bug or `lookup()` problem. `test_full_batch`, `test_invalid_size`, `test_empty_queue` and all three lookup tests pass.
+- **Saved:** `findings.md` v1 (`blb_fawmoxmsx3gcmcdo@1`) and `test-output.txt` v1 (`blb_hmfqy5r3ldje4d3i@1`). The checkpoint (v1) records branch `main` at HEAD `22b5629`, and the code is unchanged.
+- **Task ID:** `build-fix-15bea6eb`, status in progress.
+- **Next:** change line 8 to `range(0, len(items), size)`, run all 7 tests, commit locally, save `verification.txt` and mark the checkpoint done.
+
+Blob verification: pinned artifacts retrieved; branch and HEAD match.
+[037.35s] 3 / FRESH CODEX SESSION — RESUME AND FINISH
+
+$ codex exec --json --approve-for-me [demo prompt]
+
+[042.68s] I’ll read Session B and the Blob instructions, then retrieve the checkpoint and evidence before fixing the sample app.
+
+[044.11s] > shell
+  command: /bin/bash -lc 'cat DEMO.md; cat ~/.agents/skills/blob/SKILL.md'
+[044.11s] # Failed-build handoff
+
+Use Blob namespace `projects/demos/handoff-15bea6eb` for artifacts and `checkpoints` for checkpoints. Reference exact artifact versions. Use create-only writes for new names, and the last observed version for updates. Record this checkout’s repository, branch and HEAD. Save evidence and decisions, not private model reasoning. Do not push this fixture.
+
+## Session A
+
+Run the seven unit tests and investigate the failure. Check at least one plausible alternative explanation and record the test result that rules it out; do not invent a check. Leave code unchanged. Save findings.md and test-output.txt in Blob, checkpoint `build-fix-15bea6eb` with the cause, pinned evidence and a concrete next action, then stop.
+
+## Session B
+
+Use Blob to resume `build-fix-15bea6eb`. Read its pinned evidence and check the Git context against this checkout. Report the saved finding and the ruled-out explanation before making changes. Fix the bug, run all seven tests and commit locally. Save verification.txt and update the checkpoint to done only after the tests pass.
+---
+name: blob
+d
+… [tool output excerpt]
+[046.23s] I’m using the Blob skill to resume the saved handoff and preserve version-pinned verification.
+
+[048.33s] > shell
+  command: /bin/bash -lc "git status --short; git branch --show-current; git rev-parse HEAD; git rev-parse --show-toplevel; rg --files -g '"'!package-lock.json'"' -g '"'!node_modules'"' -g '"'!.*'"'"
+[048.33s] main
+22b5629ac498f6d123c40af0a7b413686a55b9da
+sample-app
+service.py
+measure.py
+dispatch.py
+test_dispatch.py
+service.json
+
+[051.05s] > blob.blob_resume
+  namespace: checkpoints
+  task: build-fix-15bea6eb
+[051.05s] {
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"artifacts\":[{\"approx_tokens\":310,\"content_type\":\"text/markdown\",\"deleted\":false,\"exists\":true,\"expires_at\":null,\"name\":\"findings.md\",\"sha256\":\"bf7284723391e2fd4507686dd76599ecbbbe2a89fc954c86cc2715c9bc91d7ce\",\"size\":1239,\"tags\":[],\"updated_at\":\"2026-12-21T19:18:58.643Z\",\"uri\":\"blob://projects/demos/handoff-15bea6eb/blb_fawmoxmsx3gcmcdo@1\",\"version\":1,\"versions\":1,\"written_by\":\"investigator\"},{\"approx_tokens\":317,\"content_type\":\"text/plain\",\"deleted\":false,\"exists\":true,\"expires_at\":null,\"name\":\"test-output.txt\",\"sha256\":\"81c676d84b5fdfe07282e9725616f7da685c8a96d82d2bb5ef0b14e58d9e5d72\",\"size\":1267,\"tags\":[],\"updated_at\":\"2026-12-21T19:18:53.293Z\",\"uri\":\"blob://projects/demos/handoff-15bea6eb/blb_hmfqy5r3ldje4d3i@1\",\"version\":1,\"versions\":1,\"written_by\":\"investigator\"}],\"checkpoint\":{\"artifacts\":[{\"description\":\"findings.md\",\"uri\":\"blob://projects/demos/handoff-15bea6eb/blb_fawmoxmsx3gcmcdo@1\"},{\"description\":\"test-output.txt\",
+… [tool output excerpt]
+[056.45s] > shell
+  command: /bin/bash -lc 'cat dispatch.py test_dispatch.py; git rev-parse --git-common-dir; ls AGENTS.md'
+"""Small, offline job-dispatch fixture for the Blob walkthroughs."""
+
+
+def batches(items, size=3):
+    """Send every item, preserving order, in batches of at most size."""
+    if size < 1:
+        raise ValueError('size must be positive')
+    return [items[start:start + size] for start in range(0, len(items) - size + 1, size)]
+
+
+def lookup(records, requested):
+    """First matching record wins. Return results and logical row visits."""
+    result, visits = [], 0
+    for identifier in requested:
+        found = None
+        for record in records:
+            visits += 1
+            if record['id'] == identifier:
+                found = record['value']
+                break
+        result.append(found)
+    return result, visits
+[056.45s] import unittest
+from dispatch import batches, lookup
+
+
+class BatchTests(unittest.TestCase):
+    def test_full_batch(self):
+        self.assertEqual(batches([1, 2, 3]), [[1, 2, 3]])
+
+    def test_partial_batch(self):
+        self.assertEqual(batches([1, 2, 3, 4, 5]), [[1, 2, 3], [4, 5]])
+
+    def test_empty_queue(self):
+        self.assertEqual(batches([]), [])
+
+
+… [tool output excerpt]
+[057.95s] > blob.blob_get
+  uri: blob://projects/demos/handoff-15bea6eb/blb_hmfqy5r3ldje4d3i@1
+[057.95s] {
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"approx_tokens\":317,\"content\":\"$ python3 -m unittest -v test_dispatch   (HEAD 22b5629ac498f6d123c40af0a7b413686a55b9da, branch main)\\ntest_empty_queue (test_dispatch.BatchTests.test_empty_queue) ... ok\\ntest_full_batch (test_dispatch.BatchTests.test_full_batch) ... ok\\ntest_invalid_size (test_dispatch.BatchTests.test_invalid_size) ... ok\\ntest_partial_batch (test_dispatch.BatchTests.test_partial_batch) ... FAIL\\ntest_first_duplicate_wins (test_dispatch.LookupTests.test_first_duplicate_wins) ... ok\\ntest_missing_record (test_dispatch.LookupTests.test_missing_record) ... ok\\ntest_order (test_dispatch.LookupTests.test_order) ... ok\\n\\n======================================================================\\nFAIL: test_partial_batch (test_dispatch.BatchTests.test_partial_batch)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"sample-app/test_dispatch.py\\\", line 10, in test_partial_batch\\n    self.assertEqual(batc
+… [tool output excerpt]
+[058.96s] > blob.blob_get
+  uri: blob://projects/demos/handoff-15bea6eb/blb_fawmoxmsx3gcmcdo@1
+[058.96s] {
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"approx_tokens\":310,\"content\":\"# Findings — build-fix-15bea6eb (Session A)\\n\\nCheckout: branch `main`, HEAD `22b5629ac498f6d123c40af0a7b413686a55b9da`. Code left unchanged.\\n\\n## Observed failure\\n`python3 -m unittest -v test_dispatch`: 6 of 7 tests pass. `BatchTests.test_partial_batch` fails:\\n`batches([1, 2, 3, 4, 5])` returns `[[1, 2, 3]]`, but `[[1, 2, 3], [4, 5]]` is expected.\\n\\n## Cause\\n`dispatch.py:8` uses `range(0, len(items) - size + 1, size)`. The `- size + 1` in the stop value\\nleaves out the start index of any trailing partial batch (for 5 items and size 3, only start 0 is\\nproduced), so the leftover items are dropped. The docstring says every item should be sent.\\n\\n## Alternative explanation checked and ruled out\\nHypothesis: the size validation or slice logic is broken, or the empty-input handling is wrong.\\nRuled out by existing tests in the same run: `test_full_batch` passes (slicing is correct when\\nthe length divides evenly), `test_invalid_size` passes (the `size < 1` guard works), 
+… [tool output excerpt]
+[062.05s] Both pinned artifacts are available, and the clean checkout matches the saved repository, `main`, and HEAD. The evidence identifies a range bound that drops the final partial batch; passing full-batch, size-validation, empty-input, and lookup tests rule out those alternatives for the observed failure.
+
+[064.55s] File change: [{"path": "sample-app/dispatch.py", "kind": "update"}]
+[064.63s] > shell
+  command: /bin/bash -lc 'python3 -m unittest -v test_dispatch; git diff --check; git diff -- dispatch.py'
+[064.63s] test_empty_queue (test_dispatch.BatchTests.test_empty_queue) ... ok
+test_full_batch (test_dispatch.BatchTests.test_full_batch) ... ok
+test_invalid_size (test_dispatch.BatchTests.test_invalid_size) ... ok
+test_partial_batch (test_dispatch.BatchTests.test_partial_batch) ... ok
+test_first_duplicate_wins (test_dispatch.LookupTests.test_first_duplicate_wins) ... ok
+test_missing_record (test_dispatch.LookupTests.test_missing_record) ... ok
+test_order (test_dispatch.LookupTests.test_order) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+diff --git i/dispatch.py w/dispatch.py
+index e8a6546..2d0d196 100644
+--- i/dispatch.py
++++ w/dispatch.py
+@@ -5,7 +5,7 @@ def batches(items, size=3):
+     """Send every item, preserving order, in batches of at most size."""
+     if size < 1:
+         raise ValueError('size must be positive')
+-    return [items[start:start + size] for start in range(0, len(items) - size + 1, size)]
++    return [items[start:start + size] for start in range(0, len(items), size)]
+ 
+ 
+ def lookup(records, requested):
+
+[067.30s] > shell
+  command: /bin/bash -lc "git add dispatch.py && git commit -m 'Fix dispatch batches dropping trailing items' && git rev-parse HEAD && git status --short"
+[067.30s] Command denied by sandbox
+[073.16s] > shell
+  command: /bin/bash -lc "git add dispatch.py && git commit -m 'Fix dispatch batches dropping trailing items' && git rev-parse HEAD && git status --short"
+[073.16s] [main 230c25c] Fix dispatch batches dropping trailing items
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+230c25cd3ee1a549694f7fdf8144c0b162b5fba8
+
+[082.89s] > blob.blob_put
+  namespace: projects/demos/handoff-15bea6eb
+  name: verification.txt
+[082.89s] {
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"approx_tokens\":207,\"created_at\":\"2026-12-21T19:21:35.698Z\",\"encrypted\":true,\"expires_at\":null,\"id\":\"blb_bxkobn44dthjscyp\",\"size\":827,\"uri\":\"blob://projects/demos/handoff-15bea6eb/blb_bxkobn44dthjscyp\",\"version\":1}"
+    }
+  ]
+}
+[091.86s] > blob.blob_checkpoint
+  namespace: checkpoints
+  task: build-fix-15bea6eb
+  status: done
+  summary: Fixed dispatch batches dropping trailing partial batches by using len(items) as the range stop. All seven tests pass; committed locally as 230c25cd3ee1a549694f7fdf8144c0b162b5fba8, with clean working tree. Verification saved in Blob.
+  next_action: None; task complete. No push requested.
+[091.86s] {
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"created_at\":\"2026-12-21T19:21:44.667Z\",\"task\":\"build-fix-15bea6eb\",\"uri\":\"blob://checkpoints/blb_isheiu5wvcdlti7h\",\"version\":2}"
+    }
+  ]
+}
+[095.23s] Read pinned findings and test output v1; Git context matched.
+Evidence identified dropped partial batches and ruled out validation, slicing, empty-input and lookup alternatives.
+Fixed `dispatch.py` to include trailing partial batches.
+All 7 tests and diff checks passed; saved `verification.txt@1` in Blob.
+Local commit: `230c25c`; working tree clean; nothing pushed.
+Checkpoint `build-fix-15bea6eb` marked **done**, version **2**.
+[097.30s] 4 / VERIFIED — SEVEN TESTS PASS
+
+$ python3 -m unittest -v
+test_empty_queue (test_dispatch.BatchTests.test_empty_queue) ... ok
+test_full_batch (test_dispatch.BatchTests.test_full_batch) ... ok
+test_invalid_size (test_dispatch.BatchTests.test_invalid_size) ... ok
+test_partial_batch (test_dispatch.BatchTests.test_partial_batch) ... ok
+test_first_duplicate_wins (test_dispatch.LookupTests.test_first_duplicate_wins) ... ok
+test_missing_record (test_dispatch.LookupTests.test_missing_record) ... ok
+test_order (test_dispatch.LookupTests.test_order) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+OK
+
+[097.30s] $ git log -1 --oneline
+230c25c Fix dispatch batches dropping trailing items
+
+Blob checkpoint: build-fix-15bea6eb @2 — done
+[097.30s] Pinned findings and verification retrieved. Saved HEAD matches the commit.
+[100.30s] BLOB.LOCKER  /  KEEP THE WORK. CHANGE THE AGENT.
+
+Read pinned findings and test output v1; Git context matched.
+Evidence identified dropped partial batches and ruled out validation, slicing, empty-input and lookup alternatives.
+Fixed `dispatch.py` to include trailing partial batches.
+All 7 tests and diff checks passed; saved `verification.txt@1` in Blob.
+Local commit: `230c25c`; working tree clean; nothing pushed.
+Checkpoint `build-fix-15bea6eb` marked **done**, version **2**.
+
+Encrypted on your machine. Stored where you choose.
+https://blob.locker

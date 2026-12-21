@@ -67,6 +67,8 @@ connection. The [quickstart](QUICKSTART.md) covers setup and source builds.
 
 ## See it work
 
+[Watch the 48-second Claude Code → Codex handoff](https://blob.locker/#handoff).
+
 Try a [failed-build handoff](examples/handoff.md),
 [compare two worktrees](examples/worktrees.md), or
 [hand over an incident](examples/incident.md).
