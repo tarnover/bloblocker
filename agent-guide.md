@@ -87,7 +87,7 @@ Keep checkpoint summaries and metadata within the same access boundary as their
 sensitive findings. Blob's scopes control storage access; the agent runtime
 controls model access, tool policy and scheduling.
 
-For runnable examples: [offline demos and live-agent prompts](https://blob.locker/docs/demos/).
+For runnable examples: [demos with your connected agents](https://blob.locker/docs/demos/).
 For people: [prompt recipes](https://blob.locker/docs/#prompt-recipes).
 For repository contributors: [AGENTS.md](https://github.com/tarnover/bloblocker/blob/main/AGENTS.md).
 For reporting vulnerabilities: [security policy](https://blob.locker/docs/security/).

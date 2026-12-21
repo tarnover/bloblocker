@@ -31,7 +31,7 @@ setup, tool policy and SchemaPin verification.
 
 ## Runnable demos
 
-- [Choose a demo](https://blob.locker/docs/demos/): Offline fixtures and scripted MCP checks for Blob v0.2.0+, with live-agent prompts.
+- [Choose a demo](https://blob.locker/docs/demos/): Use installed Blob with real connected agents; setup requirements and prompts for three sample tasks.
 - [Failed-build handoff](https://blob.locker/docs/demos/handoff/): Resume pinned findings in a fresh session and verify a fix.
 - [Worktree comparison](https://blob.locker/docs/demos/worktrees/): Collect branch-specific evidence, choose a passing proposal, then merge with Git.
 - [Incident handover](https://blob.locker/docs/demos/incident/): Continue from saved checks and inspect the versioned resolution.

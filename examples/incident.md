@@ -3,11 +3,10 @@
 **The moment:** one responder has ruled out two causes. The next session should
 continue the investigation, with enough evidence to check what was already done.
 
-<!-- demo:incident -->
-
 ## Try it yourself
 
-From the [cloned repository](README.md#run-the-examples):
+First [install Blob and connect your agents](README.md#before-you-begin).
+From the [cloned repository](README.md#prepare-the-sample-app):
 
 ```sh
 python3 examples/demos.py prepare incident --directory ../blob-incident-demo
@@ -40,9 +39,5 @@ The local health check passes after adjusting the timeout. Database and upstream
 checks each ran once. The resolution is saved as a new version, and an operator
 can inspect both versions with `blob log TARGET` and `blob diff TARGET` using
 the artifact namespace printed in `START.md`.
-
-```sh
-python3 examples/demos.py run incident
-```
 
 [All demos](README.md) · [Inspect saved work](../spec/INSPECTION.md)

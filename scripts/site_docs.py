@@ -12,7 +12,7 @@ from demo_pages import render_demos
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = {
-    'examples/README.md': ('demos', 'Demos', 'Try three reproducible Blob demos: hand off a failed build, compare Git worktrees, or carry an incident investigation into a fresh agent session.'),
+    'examples/README.md': ('demos', 'Demos', 'Use your installed Blob locker and real connected agents to fix a failed build, compare Git worktrees, or continue an incident investigation.'),
     'examples/handoff.md': ('demos/handoff', 'Fix a failed build', 'Watch a fresh session finish a bug fix using pinned Blob findings, then try the same handoff with your own coding agents.'),
     'examples/worktrees.md': ('demos/worktrees', 'Compare work across branches', 'Use Blob to collect test evidence from two Git worktrees, choose a passing proposal, and verify the merged result.'),
     'examples/incident.md': ('demos/incident', 'Hand over an incident', 'Continue an offline incident investigation from a Blob checkpoint, avoid repeating checks, and inspect the saved resolution.'),

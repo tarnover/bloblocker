@@ -8,7 +8,8 @@ conversation. Watch the real handoff, then try it with your agents.
 
 ## Try it yourself
 
-From the [cloned repository](README.md#run-the-examples), prepare a new folder:
+First [install Blob and connect both agents](README.md#before-you-begin).
+From the [cloned repository](README.md#prepare-the-sample-app), prepare a new folder:
 
 ```sh
 python3 examples/demos.py prepare handoff --directory ../blob-handoff-demo
@@ -17,7 +18,7 @@ python3 examples/demos.py prepare handoff --directory ../blob-handoff-demo
 On Windows, replace `python3` with `py -3`.
 Open an already-connected agent in `../blob-handoff-demo/app`.
 Both agents need the same locker and access to the printed artifact namespace
-and `checkpoints`. See [connection and working-directory setup](README.md#try-it-with-your-agents).
+and `checkpoints`. See [connection and working-directory setup](README.md#connections-and-working-directories).
 
 **Ask the first agent:**
 
@@ -42,20 +43,5 @@ then fix, test and commit locally.
 All seven tests pass, the fix is committed locally, and the checkpoint is done
 with verification attached. The new session can show a finding and a completed
 check it retrieved from Blob, without the old conversation.
-
-## Automated check
-
-This separate replay uses scripted MCP sessions with real Blob, without model calls.
-A check confirms that zero-size input is rejected. The next
-session retrieves that result and the original finding even after a newer note
-has been saved. Pinned references preserve the intended revision while it is retained.
-
-To run just the scripted check:
-
-```sh
-python3 examples/demos.py run handoff
-```
-
-<!-- demo:handoff -->
 
 [Next: compare two worktrees](worktrees.md) · [All demos](README.md)

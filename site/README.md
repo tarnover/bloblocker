@@ -53,15 +53,9 @@ client versions and capture edits; the full capture and transcript accompany the
 The videos use “Hackers” by Karl Casey @ White Bat Audio; keep the on-screen
 credit. See [music usage terms](demos/media/CREDITS.txt).
 
-The separate replays use scripted MCP sessions, with no model calls.
-Regenerate them after changing the demo runner:
-
-```sh
-python3 examples/demos.py run all --record site/demos/records
-```
-
-The site build rejects stale records. Players have manual controls and expose
-all steps without JavaScript. Live-agent prompts live in `examples/`.
+Public demos use installed Blob and real connected agents. Setup requirements
+and prompts live in `examples/`. Scripted MCP checks are development tests;
+run them with `python3 examples/demos.py run all`.
 
 To record a new video, follow the [handoff exercise](../examples/handoff.md).
 Keep credentials and recovery phrases out, label edits, and retain the full

@@ -74,8 +74,8 @@ connection. The [quickstart](QUICKSTART.md) covers setup and source builds.
 Try a [failed-build handoff](examples/handoff.md),
 [compare two worktrees](examples/worktrees.md), or
 [hand over an incident](examples/incident.md).
-Each demo has a recorded walkthrough and prompts for your own agents.
-[Run all three locally](examples/README.md); no cloud credentials needed.
+Use your installed Blob locker and real connected agents.
+[Set up and choose a demo](examples/README.md); the handoff skill is optional.
 
 A shared Markdown file is often enough for sequential work. Blob adds pinned
 artifact versions, conflict checks and per-client access scopes. Agents save

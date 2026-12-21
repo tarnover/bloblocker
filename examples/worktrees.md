@@ -3,11 +3,10 @@
 **The moment:** two workers have proposed a faster implementation. A reviewer
 needs their results and exact commits before choosing what to merge.
 
-<!-- demo:worktrees -->
-
 ## Try it yourself
 
-From the [cloned repository](README.md#run-the-examples):
+First [install Blob and connect your agents](README.md#before-you-begin).
+From the [cloned repository](README.md#prepare-the-sample-app):
 
 ```sh
 python3 examples/demos.py prepare worktrees --directory ../blob-worktree-demo
@@ -42,9 +41,5 @@ operation counts for this fixture, **not latency or Blob performance claims**.
 Each worker uses a separate task ID and artifact. You start and coordinate the
 sessions; Blob stores their handoffs. [Symbiont](../spec/SYMBIONT.md) can provide
 the orchestration and policy layer for a governed version of this workflow.
-
-```sh
-python3 examples/demos.py run worktrees
-```
 
 [Next: hand over an incident](incident.md) · [All demos](README.md)
