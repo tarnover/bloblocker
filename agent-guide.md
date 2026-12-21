@@ -5,7 +5,7 @@ sessions. Use it when the user wants persistent context or a handoff. Content is
 encrypted locally and stored in a local folder or S3-compatible storage chosen
 by the user. Blob does not capture conversations automatically.
 
-This guide covers Blob v0.1.2 and MCP surface v1. Check `blob --version` before
+This guide covers Blob v0.2.0 and MCP surface v1. Check `blob --version` before
 using version-specific features. For an older installation, use the guide and
 schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
 
@@ -21,6 +21,11 @@ schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
 3. For other MCP clients, `blob connect print` emits a configuration for
    `blob mcp` with a scoped token. Keep that output private. The server uses
    local stdio; `https://blob.locker` is the documentation site, not an MCP endpoint.
+
+For Symbiont, use `blob connect symbiont` in the project and follow the
+[pairing guide](https://blob.locker/docs/symbiont/). Its governed broker requires
+Linux/macOS and a compatible Symbiont source build. Use inline `content` and
+explicit checkpoint context with `auto_context: false`; file paths are unavailable.
 
 Choose access with `--scope`, for example `--scope projects/demo:rw
 --scope checkpoints/demo:rw`. Use the same checkpoint namespace when saving and

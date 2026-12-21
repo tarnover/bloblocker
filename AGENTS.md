@@ -44,3 +44,5 @@ This file guides changes to this repository.
   and validate the site, and run the relevant checks for changed examples and
   setup instructions before tagging. Record the review in the release PR or
   release preparation commit; a version-number replacement alone is not a review.
+- Keep the hosted installer's default pinned to a published, verified release.
+  Update it after the new signed assets are available, then recheck installation.

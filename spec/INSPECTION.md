@@ -1,6 +1,6 @@
 # Inspect saved work
 
-Available in the next release. These commands run locally without an agent.
+Available in Blob v0.2.0 and later. These commands run locally without an agent.
 
 ```sh
 blob log projects/demo/findings.md
