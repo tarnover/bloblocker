@@ -24,7 +24,16 @@ Follow [verified MSI setup](spec/SIGNED-RELEASES.md#windows-11-x64), then open
 complete the first-note check. The MSI includes the required runtime and adds
 `blob` to your user PATH. Open a new PowerShell window and restart connected apps.
 
+## Try a handoff
+
+Connect two agents to the same locker, then try the [failed-build exercise](examples/handoff.md).
+One session investigates a bug and saves its evidence. Close it; a fresh session
+retrieves the findings, fixes the bug and passes all seven tests. The guide
+includes sample setup and two copyable prompts; it needs Git and Python 3.10+.
+
 ## See it work
+
+For a quick connection check, save and retrieve a test note:
 
 Fully restart a connected app and open a new chat. Paste this into the app:
 

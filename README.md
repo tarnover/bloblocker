@@ -7,7 +7,7 @@
   </a>
 </p>
 
-<h3 align="center">Your agents change. Your memory stays.</h3>
+<h3 align="center">Start in Claude Code. Pick up in Codex.</h3>
 
 <p align="center">
   <a href="https://github.com/tarnover/bloblocker/actions/workflows/ci.yml"><img src="https://github.com/tarnover/bloblocker/actions/workflows/ci.yml/badge.svg?branch=main&amp;event=push" alt="CI status"></a>
@@ -24,8 +24,8 @@
   <strong><a href="https://blob.locker/">Website</a> · <a href="https://blob.locker/docs/">Docs</a> · <a href="QUICKSTART.md">Quickstart</a> · <a href="examples/README.md">Demos</a> · <a href="spec/MCP.md">MCP protocol</a> · <a href="spec/STORAGE.md">Storage</a></strong>
 </p>
 
-Start a task in Claude Code. Continue in Codex or any other MCP-compatible agent.
-Blob keeps files, findings and next steps together across sessions.
+Save findings, files and the next step in an explicit checkpoint.
+Resume in Codex or any other connected agent, without pasting the old conversation.
 Encrypted on your machine. Stored where you choose.
 
 - **Handoffs:** save and resume task state with five MCP tools and a bundled skill.
@@ -60,10 +60,10 @@ its broker currently requires a source build on Linux or macOS.
 On Windows, install the MSI and open **Set up Blob** from Start. It includes the
 required runtime and adds `blob` to your user PATH.
 
-Try the [first-note walkthrough](https://blob.locker/#first-use) to see a note
-carry over to another chat or agent.
-The [quickstart](QUICKSTART.md) includes installation, source builds and a handoff
-example. Blob saves explicit task state, not conversations.
+Try the [failed-build handoff](examples/handoff.md): one agent investigates;
+a fresh session retrieves the evidence, fixes the bug and runs the tests.
+Use the [first-note check](https://blob.locker/#first-use) to troubleshoot a
+connection. The [quickstart](QUICKSTART.md) covers setup and source builds.
 
 ## See it work
 
@@ -72,6 +72,11 @@ Try a [failed-build handoff](examples/handoff.md),
 [hand over an incident](examples/incident.md).
 Each demo has a recorded walkthrough and prompts for your own agents.
 [Run all three locally](examples/README.md); no cloud credentials needed.
+
+A shared Markdown file is often enough for sequential work. Blob adds pinned
+artifact versions, conflict checks and per-client access scopes. Agents save
+state explicitly; Blob doesn't import conversations or transfer working trees.
+Git still handles code and merges.
 
 ## Storage and tokens
 
