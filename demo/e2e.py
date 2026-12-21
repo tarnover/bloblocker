@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Real CLI + daemon + stdio MCP acceptance checks; no cloud models needed."""
-import base64,hashlib,json,os,pathlib,re,subprocess,tempfile,time,queue,threading,tomllib
+import base64,hashlib,json,os,pathlib,re,subprocess,sys,tempfile,time,queue,threading,tomllib
 from terminal import check_recovery_display
 BINARY=str(pathlib.Path(os.environ.get('BLOB_BINARY','target/debug/blob')).resolve())
 def assert_no_plaintext(data,needles,label):
@@ -84,6 +84,10 @@ def main():
    logs.extend(c.close() for c in clients);clients=[]
    cli('daemon','stop')
    cli('daemon','start')
+   if '--windows-zip' in sys.argv:
+    from windows import check_bundled_runtime
+    check_bundled_runtime(home,pathlib.Path(BINARY).parent)
+    print('Windows ZIP daemon loaded the bundled vcruntime140.dll',flush=True)
    claude=MCP(env,cwd,a);codex=MCP(env,cwd,b);clients=[claude,codex]
    resumed=codex.tool('blob_resume',{'task':'auth-review'});assert resumed['checkpoint']['written_by']=='claude-code' and resumed['artifacts'][0]['exists']
    report=codex.tool('blob_put',{'namespace':'projects/sample-app','name':'final-report.md','content':'# Final report\n3. Missing authorization on user records.\n'})
@@ -250,7 +254,7 @@ def main():
    proc=subprocess.run([BINARY,'mcp'],input=json.dumps({'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'bad','version':'1'}}})+'\n',env={**env,'BLOB_TOKEN':a},cwd=cwd,capture_output=True,text=True,timeout=10)
    assert 'forbidden' in proc.stdout+proc.stderr
    if s3:
-    import sys,shutil
+    import shutil
     aws=shutil.which('aws') or 'aws'
     command=[sys.executable,str(pathlib.Path(aws).with_suffix(''))] if aws.lower().endswith('.cmd') else [aws]
     sync=subprocess.run([*command,'--endpoint-url',os.environ['AWS_ENDPOINT_URL'],'s3','sync',f's3://{s3}/{s3_prefix}',str(home/'store')],env=env,capture_output=True,timeout=30);assert sync.returncode==0,sync.stderr

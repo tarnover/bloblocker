@@ -7,10 +7,23 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import tempfile
 import time
 import tomllib
+
+
+def check_bundled_runtime(home, install):
+    # A global runtime on a development machine can mask a broken package.
+    runtime = install / "vcruntime140.dll"
+    assert runtime.is_file(), "App-local Visual C++ runtime is missing"
+    daemon_pid = int((home / "run/daemon.pid").read_text())
+    loaded = subprocess.check_output([
+        shutil.which("pwsh.exe") or "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+        f"(Get-Process -Id {daemon_pid}).Modules | Where-Object {{ $_.ModuleName -ieq 'vcruntime140.dll' }} | Select-Object -ExpandProperty FileName"
+    ], text=True).strip()
+    assert loaded and Path(loaded).samefile(runtime), "Daemon did not load the bundled runtime"
 
 
 class Credential(ctypes.Structure):

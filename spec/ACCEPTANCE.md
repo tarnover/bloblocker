@@ -17,11 +17,13 @@ cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo build --locked --release -p blob-cli
 python scripts/package-windows.py
-$env:BLOB_BINARY = "$PWD\target\release\blob.exe"
+$stage = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+Expand-Archive dist/blob-x86_64-pc-windows-msvc.zip $stage
+$env:BLOB_BINARY = Join-Path $stage 'blob.exe'
 python -m pip install pywinpty==3.1.2 maturin pytest
 npm install -g @modelcontextprotocol/inspector@2.19.0
 python demo/windows.py
-python demo/e2e.py
+python demo/e2e.py --windows-zip
 python demo/worktrees.py
 python demo/inspector.py
 maturin build --locked --out wheels

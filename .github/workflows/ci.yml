@@ -86,7 +86,13 @@ jobs:
       - run: cargo build --locked -p blob-cli
       - run: python -m pip install pytest pywinpty==3.1.2 maturin
       - run: python demo/windows.py
-      - run: python demo/e2e.py
+      - name: Build and test the Windows ZIP
+        run: |
+          python scripts/package-windows.py --binary "$env:BLOB_BINARY"
+          if ($LASTEXITCODE -ne 0) { throw 'ZIP packaging failed' }
+          Expand-Archive dist/blob-x86_64-pc-windows-msvc.zip "$env:RUNNER_TEMP/blob-install"
+          $env:BLOB_BINARY = "$env:RUNNER_TEMP/blob-install/blob.exe"
+          python demo/e2e.py --windows-zip
       - run: python demo/worktrees.py
       - name: Build the Windows MSI
         run: python scripts/package-msi.py --binary target/debug/blob.exe
