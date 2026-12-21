@@ -264,8 +264,12 @@ fn audit(
         _ => "unknown",
     };
     let success = result.as_ref().ok();
+    let object_id = success
+        .and_then(|v| v["uri"].as_str())
+        .and_then(|uri| uri.rsplit('/').next())
+        .map(|id| id.split('@').next().unwrap_or(id));
     let line = json!({"ts":blob_core::now(),"token_id":who.id,"agent":who.name,"op":op,
-        "uri":success.and_then(|v|v.get("uri")),"namespace":success.and_then(|v|v.get("namespace")),
+        "object_id":object_id,
         "run_id":run_id.filter(|id| blob_ipc::validate_run_id(Some(id)).is_ok()),
         "version":success.and_then(|v|v.get("version")),"result":result.as_ref().map_or_else(|e|e.code.as_str(),|_|"ok")});
     let p = blob_client::home()?.join("audit.log");

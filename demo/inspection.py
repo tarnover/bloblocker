@@ -49,6 +49,7 @@ def main():
             activity = cli('log', '--agent', 'reviewer', '--run-id', 'run-123', '--limit', '3')
             assert len(activity['entries']) == 3 and activity['truncated']
             assert all(e['agent'] == 'reviewer' and e['run_id'] == 'run-123' for e in activity['entries'])
+            assert all('uri' not in e and 'namespace' not in e for e in activity['entries'])
             assert cli('log', '--run-id', 'missing')['entries'] == []
             assert 'CANARY-PRIVATE' not in (home / 'audit.log').read_text()
             assert token not in (home / 'audit.log').read_text()

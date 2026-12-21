@@ -9,7 +9,9 @@ const DIFF_LIMIT: u64 = 8 * 1024 * 1024;
 fn safe(text: &str) -> String {
     text.chars()
         .flat_map(|c| {
-            if c.is_control() && c != '\n' && c != '\t' {
+            if (c.is_control() && c != '\n' && c != '\t')
+                || matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+            {
                 c.escape_default().collect::<Vec<_>>()
             } else {
                 vec![c]
@@ -51,7 +53,7 @@ pub fn print_log(value: &Value) {
                 field(entry["agent"].as_str().unwrap_or("unknown")),
                 field(entry["op"].as_str().unwrap_or("")),
                 field(entry["result"].as_str().unwrap_or("")),
-                field(entry["uri"].as_str().unwrap_or("")),
+                field(entry["object_id"].as_str().unwrap_or("")),
                 entry["version"]
                     .as_u64()
                     .map(|v| format!("  v{v}"))
@@ -161,5 +163,7 @@ mod tests {
     #[test]
     fn escapes_terminal_controls_but_keeps_lines() {
         assert_eq!(super::safe("a\x1b[2J\rb\n\t"), "a\\u{1b}[2J\\rb\n\t");
+        assert_eq!(super::safe("a\u{202e}b"), "a\\u{202e}b");
+        assert_eq!(super::field("agent\nrow\t"), "agent\\nrow\\t");
     }
 }

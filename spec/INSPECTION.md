@@ -20,7 +20,8 @@ It requires administrator access, filters exact agent/run IDs, and reads at most
 the last 8 MiB. It is not a complete locker-wide or tamper-proof audit trail.
 `BLOB_RUN_ID` labels ordinary calls; Symbiont supplies its protected run UUID so
 operators can correlate activity with its verified journal. No file contents or
-tokens are recorded in the activity log.
+tokens are recorded in the activity log. It records opaque object IDs and
+versions, omitting namespace and object names.
 
 `gc` requires administrator access and applies configured TTL and retention
 rules. It can delete expired objects and old versions. Review those settings
