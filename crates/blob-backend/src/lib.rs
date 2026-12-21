@@ -177,6 +177,32 @@ pub struct Local {
     root: PathBuf,
 }
 pub use blob_fs::{private_dir, private_file};
+
+#[cfg(windows)]
+fn persist_windows(
+    mut file: tempfile::NamedTempFile,
+    path: &Path,
+    mut wait: impl FnMut(std::time::Duration),
+) -> std::io::Result<()> {
+    // A concurrent reader can briefly prevent Windows from replacing the target.
+    // Keep the writer lock and the same synced file for every attempt.
+    let mut delays = [1, 2, 4, 8, 16].into_iter();
+    loop {
+        let Err(err) = file.persist(path) else {
+            return Ok(());
+        };
+        // ERROR_ACCESS_DENIED or ERROR_SHARING_VIOLATION.
+        if !matches!(err.error.raw_os_error(), Some(5 | 32)) {
+            return Err(err.error);
+        }
+        let Some(ms) = delays.next() else {
+            return Err(err.error);
+        };
+        file = err.file;
+        wait(std::time::Duration::from_millis(ms));
+    }
+}
+
 impl Local {
     pub fn new(root: impl AsRef<Path>) -> Result<Self> {
         private_dir(root.as_ref())?;
@@ -296,6 +322,9 @@ impl Backend for Local {
             #[cfg(not(target_os = "macos"))]
             {
                 f.as_file().sync_all()?;
+                #[cfg(windows)]
+                persist_windows(f, &p, std::thread::sleep)?;
+                #[cfg(not(windows))]
                 f.persist(&p).map_err(|e| Error::from(e.error))?;
                 blob_fs::sync_directory(parent)?;
             }
@@ -502,6 +531,35 @@ pub async fn conformance(b: Arc<dyn Backend>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn replacement_retries_until_reader_releases_target() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("head");
+        std::fs::write(&path, b"old").unwrap();
+        let mut reader = Some(
+            std::fs::File::options()
+                .read(true)
+                .share_mode(1)
+                .open(&path)
+                .unwrap(),
+        );
+        let mut file = tempfile::NamedTempFile::new_in(dir.path()).unwrap();
+        file.write_all(b"new").unwrap();
+        file.as_file().sync_all().unwrap();
+
+        // Release the reader at the first retry instead of racing a timer.
+        persist_windows(file, &path, |_| {
+            assert_eq!(std::fs::read(&path).unwrap(), b"old");
+            drop(reader.take());
+        })
+        .unwrap();
+        assert!(reader.is_none());
+        assert_eq!(std::fs::read(path).unwrap(), b"new");
+    }
+
     #[tokio::test]
     async fn memory() {
         conformance(Arc::new(Memory::default())).await;

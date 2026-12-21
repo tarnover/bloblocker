@@ -77,13 +77,19 @@ error propagation passed. These tests inject errors without cutting power.
 On local NTFS, acquiring the per-key file lock waits without changing model
 state. Case aliases share a lock and mismatched existing names are rejected.
 A read under that lock supplies the current ETag for `condition`. A stale
-version is `Reject` or `Conflict`. The single same-directory replacement
-while holding the lock is `Commit`. A failed open, flush or denied replacement
-can stop before commit. An interrupted caller after publication can miss the
-reply. Deletion holds the same lock through `GcDelete`. No new storage retry
-or externally visible intermediate version was introduced. Pipe connection
-retries precede dispatch. The Windows file flush covers bytes before rename.
+version is `Reject` or `Conflict`. The successful same-directory replacement
+while holding the lock is `Commit`. On Windows errors 5 or 32, `Local::put`
+retains the lock and the same synced temporary file for up to five retries
+after waits of 1, 2, 4, 8 and 16 ms. Failed attempts leave the target unchanged,
+so they add no model transition. Exhaustion returns the final error. An
+interrupted caller after publication can miss the reply. Deletion holds the
+same lock through `GcDelete`. Pipe connection retries precede dispatch.
 Directory metadata durability on power loss is outside this claim.
+
+For the Windows replacement change in #20, TLC 1.7.4 reproduced all four
+state counts and depths below. Native tests cover a reader released on the
+first retry and a persistent denial that preserves the old bytes and ETag.
+After a later successful replacement, the stale ETag still fails its guard.
 
 Windows 11 x64 26200.8875, AMD Ryzen AI 9 HX 370, NTFS, Rust 1.100.1 MSVC,
 source `a8fcc82da568066f98245ae2fa3b58028c94af6e`, release blob.exe SHA-256
