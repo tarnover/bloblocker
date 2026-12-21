@@ -61,8 +61,8 @@ def guided_setup(script, env, install_skills=True, connect_pi=True):
                     assert len(words) == 24, 'Recovery phrase was not displayed intact'
                     terminal.write(words[index - 1] + '\r')
                     answered.add(index)
-            if 'Install handoff skills for coding agents?' in plain and not skill_answered:
-                terminal.write('Y' if install_skills else 'N')
+            if 'Install handoff skills for coding agents? [1=Yes, 2=No]:' in plain and not skill_answered:
+                terminal.write('1' if install_skills else '2')
                 skill_answered = True
             shown_menus = plain.count('Choose 1-8:')
             if shown_menus > menus:

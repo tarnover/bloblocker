@@ -14,8 +14,9 @@ if errorlevel 1 goto failed
 "%BLOB_SETUP_EXE%" daemon start
 if errorlevel 1 goto failed
 echo.
-choice /C YN /N /M "Install handoff skills for coding agents? [Y/N]: "
+choice /C 12 /N /M "Install handoff skills for coding agents? [1=Yes, 2=No]: "
 if errorlevel 255 goto failed
+if not errorlevel 1 goto failed
 if errorlevel 2 (set "BLOB_SETUP_SKILL=") else (set "BLOB_SETUP_SKILL=--skill")
 
 :clients
