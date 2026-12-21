@@ -9,6 +9,8 @@ Use the five Blob MCP tools for the requested task. If they are unavailable,
 report that the client needs `blob connect <client>` and a restart (add `--skill`
 where supported);
 do not silently substitute an unrelated memory service or initialize a new locker.
+Clients may prefix tool names (for example, Pi exposes `mcp__blob__blob_put`).
+Use the connected server's discovered names for the five tools below.
 
 ## Resume
 

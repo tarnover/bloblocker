@@ -49,6 +49,8 @@ jobs:
           python3 demo/worktrees.py
           python3 demo/inspection.py
           python3 demo/symbiont.py
+          python3 examples/test_demos.py
+          python3 examples/demos.py run all
         env:
           BLOB_BINARY: ${{ github.workspace }}/target/debug/blob
       - name: Smoke-test the portable benchmark
@@ -60,6 +62,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26.12.1'
+      - name: Check Cursor setup and the native Pi MCP client
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pi-client" --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@1.10.0
+          python3 demo/cursor_pi.py --pi-runtime "$RUNNER_TEMP/pi-client"
+        env:
+          BLOB_BINARY: ${{ github.workspace }}/target/debug/blob
       - run: npm install -g @modelcontextprotocol/inspector@2.19.0
       - run: python3 demo/inspector.py
       - run: python3 -m pip install . pytest
@@ -88,6 +96,11 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --locked -p blob-cli
+      - name: Check Cursor setup and the native Pi MCP client
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/pi-client" --ignore-scripts --no-audit --no-fund @earendil-works/pi-coding-agent@1.10.0
+          if ($LASTEXITCODE -ne 0) { throw 'Pi installation failed' }
+          python demo/cursor_pi.py --pi-runtime "$env:RUNNER_TEMP/pi-client"
       - run: python -m pip install pytest pywinpty==3.1.2 maturin
       - run: python demo/windows.py
       - name: Build and test the Windows ZIP
@@ -100,6 +113,8 @@ jobs:
       - run: python demo/worktrees.py
       - run: python demo/inspection.py
       - run: python demo/symbiont.py
+      - run: python examples/test_demos.py
+      - run: python examples/demos.py run all
       - name: Build the Windows MSI
         run: python scripts/package-msi.py --binary target/debug/blob.exe
       - name: Test MSI install, setup, upgrade, repair and uninstall

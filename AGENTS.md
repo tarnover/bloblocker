@@ -6,6 +6,8 @@ This file guides changes to this repository.
 
 ## Layout
 
+- `examples/`: runnable user demos and live-agent exercises; check with
+  `python3 examples/test_demos.py` and `python3 examples/demos.py run all`.
 - `crates/`: CLI, daemon, MCP, storage and encryption implementation.
 - `python/`: SDK and tests. `demo/`: CLI/MCP acceptance checks.
 - `scripts/install-github-release.sh`: installer source, published as `/install.sh`.

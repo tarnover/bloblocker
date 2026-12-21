@@ -46,7 +46,15 @@ certificate. See [GitHub's domain setup](https://docs.github.com/en/pages/config
 ## Content and assets
 
 Keep claims aligned with the [quickstart](../QUICKSTART.md), [storage support](../spec/STORAGE.md)
-and [verification record](../spec/VERIFICATION.md). The handoff walkthrough is illustrative.
+and [verification record](../spec/VERIFICATION.md). The replays use recorded outputs from scripted MCP sessions, with no model calls.
+Regenerate them after changing the demo runner:
+
+```sh
+python3 examples/demos.py run all --record site/demos/records
+```
+
+The site build rejects stale records. Players have manual controls and expose
+all steps without JavaScript. Live-agent prompts live in `examples/`.
 
 Provider marks come from [AWS](https://aws.amazon.com/s3/),
 [Cloudflare](https://www.cloudflare.com/press/press-kit/),

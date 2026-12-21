@@ -1,7 +1,8 @@
-# Blob with Symbiont
+# Blob with <a href="https://symbiont.dev/" target="_blank" rel="noopener noreferrer">Symbiont</a>
 
-Blob keeps encrypted, versioned state between agents. Symbiont authorizes tool
-calls, enforces approvals and sandbox policy, and records protected run journals.
+Blob keeps encrypted, versioned state between agents. Symbiont is an AI agent
+runtime. It authorizes tool calls, enforces approvals and sandbox policy, and
+records protected run journals.
 
 Requires Blob v0.2.0 or later and a Symbiont source build containing
 [the Blob broker](https://github.com/ThirdKeyAI/Symbiont/commit/6cd12b1213c2bbb5dc125ae313448db7c682225a)

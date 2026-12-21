@@ -58,8 +58,8 @@ def guided_setup(script, env):
                     assert len(words) == 24, 'Recovery phrase was not displayed intact'
                     terminal.write(words[index - 1] + '\r')
                     answered.add(index)
-            if 'Choose 1-7:' in plain and not selected:
-                terminal.write('7')
+            if 'Choose 1-8:' in plain and not selected:
+                terminal.write('8')
                 selected = True
             if 'Press any key' in plain and not paused:
                 terminal.write('\r')

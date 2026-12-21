@@ -22,6 +22,11 @@ schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
    `blob mcp` with a scoped token. Keep that output private. The server uses
    local stdio; `https://blob.locker` is the documentation site, not an MCP endpoint.
 
+For Pi v0.99.0+, use the [Pi setup guide](https://blob.locker/docs/quickstart/#cursor-and-pi).
+Source builds for the next Blob release add `blob connect pi --skill` and
+`blob connect cursor --skill`. Clients may prefix tool names; use their discovered
+names for the five tools below.
+
 For Symbiont, use `blob connect symbiont` in the project and follow the
 [pairing guide](https://blob.locker/docs/symbiont/). Its governed broker requires
 Linux/macOS and a compatible Symbiont source build. Use inline `content` and
@@ -80,6 +85,7 @@ Keep checkpoint summaries and metadata within the same access boundary as their
 sensitive findings. Blob's scopes control storage access; the agent runtime
 controls model access, tool policy and scheduling.
 
+For runnable examples: [offline demos and live-agent prompts](https://blob.locker/docs/demos/).
 For people: [prompt recipes](https://blob.locker/docs/#prompt-recipes).
 For repository contributors: [AGENTS.md](https://github.com/tarnover/bloblocker/blob/main/AGENTS.md).
 For reporting vulnerabilities: [security policy](https://blob.locker/docs/security/).

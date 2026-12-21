@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://blob.locker/">Website</a> · <a href="https://blob.locker/docs/">Docs</a> · <a href="QUICKSTART.md">Quickstart</a> · <a href="demo/demo.md">Demo</a> · <a href="spec/MCP.md">MCP protocol</a> · <a href="spec/STORAGE.md">Storage</a></strong>
+  <strong><a href="https://blob.locker/">Website</a> · <a href="https://blob.locker/docs/">Docs</a> · <a href="QUICKSTART.md">Quickstart</a> · <a href="examples/README.md">Demos</a> · <a href="spec/MCP.md">MCP protocol</a> · <a href="spec/STORAGE.md">Storage</a></strong>
 </p>
 
 Start a task in Claude Code. Continue in Codex or any other MCP-compatible agent.
@@ -51,6 +51,8 @@ Choose your apps, save the recovery phrase, then restart the apps. Setup install
 the signed release, configures your terminal path and connects your clients.
 Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor, plus
 [Google Antigravity](QUICKSTART.md#google-antigravity).
+[Pi also works through MCP](QUICKSTART.md#cursor-and-pi); native Pi setup and
+Cursor skill installation are available in source builds for the next release.
 Blob v0.2.0 adds `blob connect symbiont` for scoped project connections.
 [Pair with Symbiont](spec/SYMBIONT.md) for tool policy and protected run journals;
 its broker currently requires a source build on Linux or macOS.
@@ -62,6 +64,14 @@ Try the [first-note walkthrough](https://blob.locker/#first-use) to see a note
 carry over to another chat or agent.
 The [quickstart](QUICKSTART.md) includes installation, source builds and a handoff
 example. Blob saves explicit task state, not conversations.
+
+## See it work
+
+Try a [failed-build handoff](examples/handoff.md),
+[compare two worktrees](examples/worktrees.md), or
+[hand over an incident](examples/incident.md).
+Each demo has a recorded walkthrough and prompts for your own agents.
+[Run all three locally](examples/README.md); no cloud credentials needed.
 
 ## Storage and tokens
 
@@ -95,7 +105,7 @@ state = locker.resume('review')
 | Topic | Guide |
 |---|---|
 | Prompt recipes | [Handoffs, research and parallel work](https://blob.locker/docs/#prompt-recipes) |
-| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demo](demo/demo.md) · [Agent guide](agent-guide.md) · [Agent skill](skills/blob/SKILL.md) |
+| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demos](examples/README.md) · [Agent guide](agent-guide.md) · [Agent skill](skills/blob/SKILL.md) |
 | Storage | [Providers and recovery](spec/STORAGE.md) |
 | Inspection | [Activity logs, version diffs and cleanup](spec/INSPECTION.md) |
 | Reference | [MCP](spec/MCP.md) · [Storage format](spec/FORMAT.md) · [Design](DECISIONS.md) |

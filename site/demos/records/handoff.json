@@ -1,0 +1,36 @@
+{
+  "schema": "blob.demo/v1",
+  "scenario": "handoff",
+  "title": "Fix a failed build across agents",
+  "mode": "scripted MCP sessions; no model calls",
+  "blob_version": "blob 0.2.0",
+  "recorded_at": "2026-12-21T18:12:55.220643+00:00",
+  "runner_sha256": "10d83e447244e5a1fea4373bb7c63d51cd0f6fea22de208dce1c3f0d1a2caa92",
+  "fixture_sha256": "39394f7332fa24537735a06c80d7e30649e054d90fe4b482a09d3d8e72c48874",
+  "steps": [
+    {
+      "actor": "Test runner",
+      "title": "Two jobs never get dispatched",
+      "output": "7 tests run \u00b7 1 failure\nExpected [[1, 2, 3], [4, 5]]; got [[1, 2, 3]].",
+      "caption": "This is a real failing test in the offline sample app."
+    },
+    {
+      "actor": "Session A",
+      "title": "Save the finding and the next step",
+      "output": "findings.md @1\ntest-output.txt @1\nbuild-fix \u00b7 checkpoint 1",
+      "caption": "The checkpoint records this branch and commit. Session A now exits."
+    },
+    {
+      "actor": "Fresh session B",
+      "title": "Read the saved evidence",
+      "output": "blob_resume \u2192 build-fix\nblob_get \u2192 findings.md @1\nBranch and HEAD match.",
+      "caption": "A newer note exists, but this handoff still reads the revision it referenced."
+    },
+    {
+      "actor": "Verified result",
+      "title": "Finish the work in the new session",
+      "output": "7 / 7 tests passed\nFix committed locally\nbuild-fix \u00b7 checkpoint 2 \u00b7 done",
+      "caption": "Git keeps the code. Blob keeps the finding, verification and handoff."
+    }
+  ]
+}

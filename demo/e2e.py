@@ -196,7 +196,7 @@ def main():
    assert pathlib.Path(upgraded['skill']['backup']).read_text()=='Locally customized skill' and skill_path.read_bytes()==bundled
    claude_config=root/'claude.json'
    assert cli('connect','claude-code','--config-file',str(claude_config),'--skill','--skill-dir',str(root/'claude-skills'))['skill']['installed']
-   cli('connect','cursor','--skill','--skill-dir',str(skills),code=2)
+   cli('connect','claude-desktop','--skill','--skill-dir',str(skills),code=2)
    isolated={**env,'HOME':str(root/'agent-home'),'CODEX_HOME':str(root/'agent-config')}
    extra=['--skill-dir',str(root/'agent-home/.agents/skills')] if os.name=='nt' else []
    default_skill=cli('connect','codex','--skill',*extra,custom_env=isolated)

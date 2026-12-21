@@ -23,10 +23,12 @@ echo 3. Codex
 echo 4. OpenCode
 echo 5. Cursor
 echo 6. Google Antigravity
-echo 7. Continue
-choice /C 1234567 /N /M "Choose 1-7: "
+echo 7. Pi
+echo 8. Continue
+choice /C 12345678 /N /M "Choose 1-8: "
 if errorlevel 255 goto failed
-if errorlevel 7 goto firstuse
+if errorlevel 8 goto firstuse
+if errorlevel 7 goto pi
 if errorlevel 6 goto antigravity
 if errorlevel 5 goto cursor
 if errorlevel 4 goto opencode
@@ -47,10 +49,13 @@ goto connected
 "%BLOB_SETUP_EXE%" connect opencode --skill
 goto connected
 :cursor
-"%BLOB_SETUP_EXE%" connect cursor
+"%BLOB_SETUP_EXE%" connect cursor --skill
 goto connected
 :antigravity
 "%BLOB_SETUP_EXE%" connect antigravity --skill
+goto connected
+:pi
+"%BLOB_SETUP_EXE%" connect pi --skill
 :connected
 if errorlevel 1 goto failed
 goto clients

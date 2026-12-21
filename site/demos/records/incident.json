@@ -1,0 +1,36 @@
+{
+  "schema": "blob.demo/v1",
+  "scenario": "incident",
+  "title": "Hand over an incident",
+  "mode": "scripted MCP sessions; no model calls",
+  "blob_version": "blob 0.2.0",
+  "recorded_at": "2026-12-21T18:12:55.887673+00:00",
+  "runner_sha256": "10d83e447244e5a1fea4373bb7c63d51cd0f6fea22de208dce1c3f0d1a2caa92",
+  "fixture_sha256": "39394f7332fa24537735a06c80d7e30649e054d90fe4b482a09d3d8e72c48874",
+  "steps": [
+    {
+      "actor": "Service fixture",
+      "title": "Requests time out",
+      "output": "Health: failing\nRequest timeout: 80 ms",
+      "caption": "A synthetic local service supplies the incident. No production system is contacted."
+    },
+    {
+      "actor": "Session A",
+      "title": "Leave the investigation ready to continue",
+      "output": "Database: healthy\nUpstream: healthy, 120 ms\nincident.md @1 \u00b7 incident-handoff checkpoint 1",
+      "caption": "Completed checks and the next action travel with the saved finding."
+    },
+    {
+      "actor": "Fresh session B",
+      "title": "Continue from the recorded next step",
+      "output": "Request timeout: 80 \u2192 200 ms\nHealth: passing\nDatabase / upstream probes: still one each",
+      "caption": "The new session verifies recovery without repeating completed investigation."
+    },
+    {
+      "actor": "Operator",
+      "title": "Inspect what changed",
+      "output": "+ Resolved: timeout set to 200 ms; health check passes.\nincident.md: versions 1 and 2\nincident-handoff: done",
+      "caption": "blob diff and blob log TARGET inspect saved versions without an agent."
+    }
+  ]
+}

@@ -9,9 +9,18 @@ pub fn destination(
     config_file: Option<&Path>,
     skill_dir: Option<&Path>,
 ) -> Result<PathBuf> {
-    if !["claude-code", "codex", "opencode", "antigravity"].contains(&client) {
+    if ![
+        "claude-code",
+        "codex",
+        "opencode",
+        "cursor",
+        "pi",
+        "antigravity",
+    ]
+    .contains(&client)
+    {
         return Err(Error::invalid(
-            "--skill supports claude-code, codex, opencode and antigravity; other clients can use skills/blob/SKILL.md manually",
+            "--skill supports claude-code, codex, opencode, cursor, pi and antigravity; other clients can use skills/blob/SKILL.md manually",
         ));
     }
     let root = if let Some(path) = skill_dir {
@@ -32,6 +41,8 @@ pub fn destination(
                 .unwrap_or_else(|| home.join(".claude"))
                 .join("skills"),
             "opencode" => crate::opencode::config_dir()?.join("skills"),
+            "cursor" => home.join(".cursor/skills"),
+            "pi" => crate::connect::pi_config_dir()?.join("skills"),
             "antigravity" => home.join(".gemini/config/skills"),
             _ => home.join(".agents/skills"),
         }

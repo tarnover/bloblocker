@@ -1,0 +1,6 @@
+{
+  "request_timeout_ms": 80,
+  "fixture_database_ok": true,
+  "fixture_upstream_ok": true,
+  "fixture_upstream_latency_ms": 120
+}

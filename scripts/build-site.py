@@ -9,6 +9,7 @@ import shutil
 import struct
 from urllib.parse import urlsplit
 from site_docs import build_docs, hosted_links
+from demo_pages import render_demos
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -64,7 +65,7 @@ def build(output, repository, site_url, base_path):
                 'PAGE_URL': html.escape(page_url, quote=True),
                 'CANONICAL': '<link rel="canonical" href="' + html.escape(page_url, quote=True) + '">' if site_url else '',
             }
-            content = hosted_links(path.read_text(), base_path)
+            content = render_demos(hosted_links(path.read_text(), base_path), base_path)
             for name, value in page_values.items():
                 content = content.replace('{{' + name + '}}', value)
             if re.search(r'\{\{[^}]+\}\}', content):
