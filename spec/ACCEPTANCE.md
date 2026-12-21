@@ -136,11 +136,11 @@ The default container backend is RustFS 1.0.7. Live provider tests must use
 disposable data and include conditional writes, pagination, concurrency and
 CLI/MCP recovery. See [storage support](STORAGE.md) for tested providers.
 
-## Two-person trial
+## First-use trial
 
-Use one new participant on Linux and one on macOS, with agent clients installed
-and signed in. Give each the README and release, then time installation through
-the [cross-agent demo](../demo/demo.md). Target: under five minutes, with both
+Use one new participant on each platform: Linux, macOS and Windows 11 x64,
+with agent clients installed and signed in. Give each the README and release,
+then time installation through the [cross-agent demo](../demo/demo.md). Target: under five minutes, with both
 authors in checkpoint history and the final report saved.
 
 Record OS/CPU, release hash, elapsed time and delays over 30 seconds. Fix blockers

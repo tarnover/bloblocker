@@ -15,6 +15,10 @@ import e2e
 
 binary = str(Path(sys.argv[1]).resolve())
 e2e.BINARY = binary
+version_output = subprocess.check_output([binary, '--version'], text=True, timeout=10)
+version = re.search(r'\b(\d+)\.(\d+)\.(\d+)\b', version_output)
+assert version, 'Cannot determine installed Blob version'
+has_antigravity = tuple(map(int, version.groups())) >= (0, 1, 2)
 # Keep Unix socket paths short on macOS. This locker contains only disposable data.
 with tempfile.TemporaryDirectory(prefix='blob-setup-', dir='/tmp') as folder:
     root = Path(folder)
@@ -44,12 +48,14 @@ with tempfile.TemporaryDirectory(prefix='blob-setup-', dir='/tmp') as folder:
         assert expected.strip() in check.stdout, 'Expected result was not shown'
         print('PASS: first-use save/read check and expected result')
         clients = [(client, None) for client in ('claude-desktop', 'claude-code', 'codex', 'opencode', 'cursor')]
+        if has_antigravity:
+            clients.append(('antigravity', None))
         for client, layout in clients + [('opencode', 'v1'), ('opencode', 'v2')]:
             label = client + (f' {layout}' if layout else '')
             config = root / label / ('config.toml' if client == 'codex' else 'config.json')
             skills = root / label / 'skills'
             args = ['connect', client, '--config-file', str(config)]
-            if client in ('claude-code', 'codex', 'opencode'):
+            if client in ('claude-code', 'codex', 'opencode', 'antigravity'):
                 args += ['--skill', '--skill-dir', str(skills)]
             if layout:
                 args += ['--opencode-format', layout]

@@ -2,7 +2,10 @@
 
 ## Install
 
-On macOS or Linux:
+### Linux and macOS
+
+Supports Linux x86_64/ARM64 with glibc 2.28+, and Apple Silicon/Intel Macs.
+Run in Terminal:
 
 ```sh
 curl -fsSL https://blob.locker/install.sh | sh
@@ -14,7 +17,12 @@ creates a local locker if needed and connects your clients. Existing lockers
 are kept. Setup saves and reads a small test note, then shows a prompt for your
 connected app and the exact result to expect. Open a new terminal to use `blob`.
 
-On Windows 11 x64, follow [Windows setup](spec/SIGNED-RELEASES.md#windows-11-x64).
+### Windows 11 x64
+
+Follow [verified MSI setup](spec/SIGNED-RELEASES.md#windows-11-x64), then open
+**Set up Blob** from Start. Choose your apps, save the recovery phrase and
+complete the first-note check. The MSI includes the required runtime and adds
+`blob` to your user PATH. Open a new PowerShell window and restart connected apps.
 
 ## See it work
 
@@ -38,7 +46,7 @@ For handoffs, research, shared guidelines and parallel work, try the
 
 ## Install options
 
-For installation only, use `sh -s -- --no-setup` at the end of the command.
+On Linux/macOS, for installation only, use `sh -s -- --no-setup` at the end of the command.
 Add `--no-modify-path` to leave shell files unchanged, or `--prefix PATH` to
 choose the install directory. [Read the installer](https://blob.locker/install.sh).
 
@@ -49,9 +57,14 @@ cargo build --release -p blob-cli --locked
 export PATH="$PWD/target/release:$PATH"
 ```
 
+On Windows, build with the MSVC Rust toolchain and Visual C++ build tools. In
+PowerShell, run the same `cargo build` command, then set
+`$env:Path = "$PWD\target\release;$env:Path"` instead of `export PATH`.
+
 See [signed releases](spec/SIGNED-RELEASES.md) for manual verification. To upgrade,
-repeat the installer, then restart the daemon and clients when idle:
-`blob daemon stop` followed by `blob daemon start`. Do not reinitialize the locker.
+stop the daemon and close connected apps when idle. Rerun the Linux/macOS installer
+or install the newer Windows MSI, then run `blob daemon start` and reopen the apps.
+Do not reinitialize the locker.
 
 For an older locker, follow the [storage upgrade](spec/STORAGE.md#upgrade-an-older-locker):
 upgrade all clients, pause writes and GC, back up the store, then migrate its
@@ -67,7 +80,8 @@ blob doctor
 ```
 
 Write down the recovery phrase privately and complete the word checks. Recovery
-requires both the phrase and stored data. If no OS keyring is available, Blob
+requires both the phrase and stored data. Blob uses Linux Secret Service,
+macOS Keychain or Windows Credential Manager when available. Otherwise it
 asks for a passphrase; use `blob daemon start` to unlock after restarting.
 Keep both secrets out of agent prompts and repository files.
 
@@ -107,6 +121,7 @@ Run the commands for your clients, then restart them:
 blob connect claude-code --skill
 blob connect codex --skill
 blob connect opencode --skill
+blob connect antigravity --skill  # v0.1.2+
 blob connect claude-desktop
 blob connect cursor
 ```
@@ -121,6 +136,35 @@ For custom installations, `--skill-dir PATH` selects the skills root and is
 required with `--config-file`. OpenCode honors `OPENCODE_CONFIG` and detects
 V1/V2 layouts; `--opencode-format v1` or `v2` overrides detection. Other MCP
 clients can use `blob connect print` and [the skill](skills/blob/SKILL.md).
+
+### Google Antigravity
+
+Google Antigravity works with Blob through stdio MCP. With Blob v0.1.2 or later,
+initialize your locker with `blob init` if needed, then run:
+
+```sh
+blob connect antigravity --skill
+```
+
+This adds Blob to `~/.gemini/config/mcp_config.json` and installs the handoff
+skill at `~/.gemini/config/skills/blob/SKILL.md`. Existing servers are preserved;
+changed configs and skills are backed up. Restart Antigravity, then ask:
+
+> Use Blob to save "Hello from Antigravity" as antigravity.txt in the getting-started
+> namespace, then read it back.
+
+You should see the same text returned. Approve the tool calls if prompted.
+
+For older Blob versions or manual setup, run `blob connect print` and merge its
+`blob` entry into `mcpServers` in the same config. Keep the printed absolute
+`command`, `args` and complete `env`; keep the token-bearing config private.
+Optionally copy [the skill](skills/blob/SKILL.md) to the path above, the shared
+`~/.agents/skills/blob/SKILL.md`, or `<repo>/.agents/skills/blob/SKILL.md`.
+See Google's [MCP guide](https://antigravity.google/docs/mcp/) and
+[skill discovery guide](https://antigravity.google/docs/customization-discovery/).
+For file uploads, downloads and automatic Git context across repositories, add
+the needed repository/worktree paths to `mcp.allowed_roots` in Blob's `config.toml`.
+The MCP server's working directory is already allowed.
 
 ### Symbiont
 

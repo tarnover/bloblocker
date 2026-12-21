@@ -22,10 +22,12 @@ echo 2. Claude Code
 echo 3. Codex
 echo 4. OpenCode
 echo 5. Cursor
-echo 6. Continue
-choice /C 123456 /N /M "Choose 1-6: "
+echo 6. Google Antigravity
+echo 7. Continue
+choice /C 1234567 /N /M "Choose 1-7: "
 if errorlevel 255 goto failed
-if errorlevel 6 goto firstuse
+if errorlevel 7 goto firstuse
+if errorlevel 6 goto antigravity
 if errorlevel 5 goto cursor
 if errorlevel 4 goto opencode
 if errorlevel 3 goto codex
@@ -46,6 +48,9 @@ goto connected
 goto connected
 :cursor
 "%BLOB_SETUP_EXE%" connect cursor
+goto connected
+:antigravity
+"%BLOB_SETUP_EXE%" connect antigravity --skill
 :connected
 if errorlevel 1 goto failed
 goto clients

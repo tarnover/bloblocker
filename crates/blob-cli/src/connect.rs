@@ -32,13 +32,14 @@ pub async fn connect(
         "codex",
         "opencode",
         "cursor",
+        "antigravity",
         "claude-desktop",
         "print",
     ]
     .contains(&client)
     {
         return Err(Error::invalid(
-            "Unknown client; use claude-code, codex, opencode, cursor, claude-desktop or print",
+            "Unknown client; use claude-code, codex, opencode, cursor, antigravity, claude-desktop or print",
         ));
     }
     if opencode_format.is_some() && client != "opencode" {
@@ -141,6 +142,7 @@ pub async fn connect(
                 .unwrap_or_else(|| user_home.join(".codex"))
                 .join("config.toml"),
             "cursor" => user_home.join(".cursor/mcp.json"),
+            "antigravity" => user_home.join(".gemini/config/mcp_config.json"),
             "claude-desktop" => {
                 if cfg!(windows) {
                     directories::BaseDirs::new()

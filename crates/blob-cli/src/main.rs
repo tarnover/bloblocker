@@ -26,6 +26,7 @@ struct Cli {
 enum Command {
     Init(Init),
     Connect {
+        /// Client: claude-desktop, claude-code, codex, opencode, cursor, antigravity or print.
         client: String,
         /// OpenCode config format; otherwise detect existing config or installed CLI.
         #[arg(long, value_enum)]

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('release_manifest', ROOT / 'scripts/release-manifest.py')
 manifest = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(manifest)
-TAG = 'v0.1.1'
+TAG = 'v0.1.2'
 spec = importlib.util.spec_from_file_location('package_msi', ROOT / 'scripts/package-msi.py')
 msi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(msi)

@@ -1,5 +1,47 @@
 # Verification
 
+## Published release
+
+[v0.1.2](https://github.com/tarnover/bloblocker/releases/tag/v0.1.2)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50706655734)
+at `faa9eb7b65e727c86b0209f205a4ce01057f8745` on 2026-12-21 UTC.
+
+| Check | Result |
+|---|---|
+| Linux/macOS/Windows Rust, Python, CLI/MCP and worktrees | Pass |
+| CLI archives | Linux/macOS x86_64 and ARM64, Windows x64 packaged acceptance pass |
+| Python wheels | Linux x86_64/ARM64, Windows x64, macOS Intel/ARM imports; ARM SDK integration pass |
+| MinIO and RustFS | Conformance, recovery and retry checks pass |
+| Formal checks | Models, fault probes and native traces pass |
+| Dependencies | Audit and license checks pass without waivers |
+| Windows MSI | Install, guided setup, upgrade, repair, downgrade rejection and uninstall pass |
+| Signed manifest | Exact tag identity and all 19 payload hashes verified |
+| Downloaded Linux CLI | Signed installation, Antigravity guided setup, CLI/MCP recovery and client connections pass |
+
+The Windows ZIP checks used a runner with the Visual C++ runtime installed.
+For v0.1.2, use the MSI or install the ZIP prerequisite in
+[Windows setup](SIGNED-RELEASES.md#windows-11-x64); see [#17](https://github.com/tarnover/bloblocker/issues/17).
+
+Earlier live tests passed against AWS S3, Cloudflare R2, DigitalOcean and Vultr;
+DigitalOcean/Vultr covered `bb70283`. Google Cloud Storage failed required write
+preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
+
+Verified `SHA256SUMS` fingerprint:
+
+```text
+77a097797ff05fde3b958e355043fae255fb0849b7b54afe7e5bcfaaf1d73364
+```
+
+Earlier native acceptance used signed rc.3.
+Signed-download upgrades passed on Windows and macOS. The Windows restart,
+sign-in and checkpoint recovery [retest passed](https://github.com/tarnover/bloblocker/issues/10#issuecomment-7881406168).
+The macOS [Keychain and real login checks passed](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7882393560)
+for the default and two custom lockers, including isolated checkpoint recovery.
+The [macOS publication update](https://github.com/tarnover/bloblocker/pull/15)
+restored repeat-write and checkpoint latency and improved M2 concurrent write
+throughput by 51%. Native tests and the updated formal mapping passed.
+See [signed releases](SIGNED-RELEASES.md) and [release acceptance](ACCEPTANCE.md).
+
 ## Windows 11 x64
 
 The [local acceptance record](ACCEPTANCE.md#local-trial-on-2026-12-19)
@@ -36,45 +78,10 @@ These checks assume atomic backend conditional writes. They do not prove the
 whole implementation, cryptography or global freshness. A trusted checkpoint
 establishes a minimum known snapshot. See [storage recovery](STORAGE.md).
 
-## Published release
-
-[v0.1.1](https://github.com/tarnover/bloblocker/releases/tag/v0.1.1)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50684453561)
-at `c58324e50385cfab8d0b1ed79206a1895ac4eb87` on 2026-12-20 UTC.
-
-| Check | Result |
-|---|---|
-| Linux/macOS/Windows Rust, Python, CLI/MCP and worktrees | Pass |
-| CLI archives | Linux/macOS x86_64 and ARM64, Windows x64 packaged acceptance pass |
-| Python wheels | Linux x86_64/ARM64, Windows x64, macOS Intel/ARM imports; ARM SDK integration pass |
-| MinIO and RustFS | Conformance, recovery and retry checks pass |
-| Formal checks | Models, fault probes and native traces pass |
-| Dependencies | Audit and license checks pass without waivers |
-| Windows MSI | Install, guided setup, upgrade, repair, downgrade rejection and uninstall pass |
-| Signed manifest | Exact tag identity and all 19 payload hashes verified |
-| Downloaded Linux CLI | Installation, CLI/MCP recovery and client connection checks pass |
-
-Earlier live tests passed against AWS S3, Cloudflare R2, DigitalOcean and Vultr;
-DigitalOcean/Vultr covered `bb70283`. Google Cloud Storage failed required write
-preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
-
-Verified `SHA256SUMS` fingerprint:
-
-```text
-d20cae005aae59b4468ef350b47055185bb08564d15891a3930dfd3ea2279f82
-```
-
-Earlier native acceptance used signed rc.3.
-Signed-download upgrades passed on Windows and macOS. The Windows restart,
-sign-in and checkpoint recovery [retest passed](https://github.com/tarnover/bloblocker/issues/10#issuecomment-7881406168).
-The macOS [Keychain and real login checks passed](https://github.com/tarnover/bloblocker/issues/13#issuecomment-7882393560)
-for the default and two custom lockers, including isolated checkpoint recovery.
-The [macOS publication update](https://github.com/tarnover/bloblocker/pull/15)
-restored repeat-write and checkpoint latency and improved M2 concurrent write
-throughput by 51%. Native tests and the updated formal mapping passed.
-See [signed releases](SIGNED-RELEASES.md) and [release acceptance](ACCEPTANCE.md).
-
 ## Reproduce
+
+On Linux/macOS, run the commands below. For PowerShell, follow
+[Windows acceptance](ACCEPTANCE.md#windows-11-x64).
 
 ```sh
 CARGO_BUILD_JOBS=1 cargo test --workspace --locked
