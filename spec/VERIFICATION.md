@@ -38,9 +38,9 @@ establishes a minimum known snapshot. See [storage recovery](STORAGE.md).
 
 ## Published release
 
-[v0.1.1](https://github.com/tarnover/bloblocker/releases/tag/v0.1.1)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50684453561)
-at `c58324e50385cfab8d0b1ed79206a1895ac4eb87` on 2026-12-20 UTC.
+[v0.1.2](https://github.com/tarnover/bloblocker/releases/tag/v0.1.2)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50706655734)
+at `faa9eb7b65e727c86b0209f205a4ce01057f8745` on 2026-12-21 UTC.
 
 | Check | Result |
 |---|---|
@@ -52,7 +52,7 @@ at `c58324e50385cfab8d0b1ed79206a1895ac4eb87` on 2026-12-20 UTC.
 | Dependencies | Audit and license checks pass without waivers |
 | Windows MSI | Install, guided setup, upgrade, repair, downgrade rejection and uninstall pass |
 | Signed manifest | Exact tag identity and all 19 payload hashes verified |
-| Downloaded Linux CLI | Installation, CLI/MCP recovery and client connection checks pass |
+| Downloaded Linux CLI | Signed installation, Antigravity guided setup, CLI/MCP recovery and client connections pass |
 
 Earlier live tests passed against AWS S3, Cloudflare R2, DigitalOcean and Vultr;
 DigitalOcean/Vultr covered `bb70283`. Google Cloud Storage failed required write
@@ -61,7 +61,7 @@ preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
 Verified `SHA256SUMS` fingerprint:
 
 ```text
-d20cae005aae59b4468ef350b47055185bb08564d15891a3930dfd3ea2279f82
+77a097797ff05fde3b958e355043fae255fb0849b7b54afe7e5bcfaaf1d73364
 ```
 
 Earlier native acceptance used signed rc.3.
