@@ -2,9 +2,9 @@
 
 ## Published release
 
-[v0.1.2](https://github.com/tarnover/bloblocker/releases/tag/v0.1.2)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50706655734)
-at `faa9eb7b65e727c86b0209f205a4ce01057f8745` on 2026-12-21 UTC.
+[v0.2.0](https://github.com/tarnover/bloblocker/releases/tag/v0.2.0)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50775130313)
+at `bc4801c912f6b9fc33eee1e1dbcc28a6bce2cb5a` on 2026-12-21 UTC.
 
 | Check | Result |
 |---|---|
@@ -16,11 +16,9 @@ at `faa9eb7b65e727c86b0209f205a4ce01057f8745` on 2026-12-21 UTC.
 | Dependencies | Audit and license checks pass without waivers |
 | Windows MSI | Install, guided setup, upgrade, repair, downgrade rejection and uninstall pass |
 | Signed manifest | Exact tag identity and all 19 payload hashes verified |
-| Downloaded Linux CLI | Signed installation, Antigravity guided setup, CLI/MCP recovery and client connections pass |
+| Downloaded Linux CLI | Signed installation, first-use setup, client connections, Symbiont handoffs, inspection and CLI/MCP recovery pass |
 
-The Windows ZIP checks used a runner with the Visual C++ runtime installed.
-For v0.1.2, use the MSI or install the ZIP prerequisite in
-[Windows setup](SIGNED-RELEASES.md#windows-11-x64); see [#17](https://github.com/tarnover/bloblocker/issues/17).
+The Windows ZIP includes its required Visual C++ runtime DLLs.
 
 Earlier live tests passed against AWS S3, Cloudflare R2, DigitalOcean and Vultr;
 DigitalOcean/Vultr covered `bb70283`. Google Cloud Storage failed required write
@@ -29,7 +27,7 @@ preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
 Verified `SHA256SUMS` fingerprint:
 
 ```text
-77a097797ff05fde3b958e355043fae255fb0849b7b54afe7e5bcfaaf1d73364
+3a1648d9bc07389efc5a3042d35679b42b7e8229f04f57a9f1f4f86549fb87c8
 ```
 
 Earlier native acceptance used signed rc.3.
