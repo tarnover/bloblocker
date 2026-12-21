@@ -121,14 +121,14 @@ With [Cosign 3+](https://docs.sigstore.dev/cosign/system_config/installation/),
 run the verifier from a trusted checkout:
 
 ```sh
-sh scripts/verify-release.sh v0.2.0 downloads/blob-x86_64-unknown-linux-gnu.tar.gz
+sh scripts/verify-release.sh v0.2.1 downloads/blob-x86_64-unknown-linux-gnu.tar.gz
 ```
 
 The verifier authenticates the manifest and checks the artifact hash. A checksum
 alone does not authenticate a release. For manual manifest verification:
 
 ```sh
-version=v0.2.0
+version=v0.2.1
 cosign verify-blob --bundle SHA256SUMS.sigstore.json \
   --certificate-identity "https://github.com/tarnover/bloblocker/.github/workflows/release.yml@refs/tags/$version" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
