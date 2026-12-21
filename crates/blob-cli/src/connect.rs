@@ -26,6 +26,7 @@ pub async fn connect(
     preset: Option<&str>,
     config_file: Option<&Path>,
     opencode_format: Option<crate::opencode::Format>,
+    token_env: Option<&str>,
 ) -> Result<Value> {
     if ![
         "claude-code",
@@ -35,11 +36,12 @@ pub async fn connect(
         "antigravity",
         "claude-desktop",
         "print",
+        "symbiont",
     ]
     .contains(&client)
     {
         return Err(Error::invalid(
-            "Unknown client; use claude-code, codex, opencode, cursor, antigravity, claude-desktop or print",
+            "Unknown client; use claude-code, codex, opencode, cursor, antigravity, claude-desktop, symbiont or print",
         ));
     }
     if opencode_format.is_some() && client != "opencode" {
@@ -48,6 +50,27 @@ pub async fn connect(
         ));
     }
     // Validate config before creating or revoking any connection token.
+    let symbiont = if client == "symbiont" {
+        Some(crate::symbiont::Config::load(config_file)?)
+    } else {
+        None
+    };
+    if let Some(name) = token_env {
+        if name.is_empty()
+            || name.len() > 128
+            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            return Err(Error::invalid("Invalid token environment variable name"));
+        }
+        if !scopes.is_empty() || preset.is_some() {
+            return Err(Error::invalid(
+                "--token-env uses an existing scoped token; omit scope options",
+            ));
+        }
+        return symbiont
+            .ok_or_else(|| Error::invalid("--token-env requires the symbiont client"))?
+            .write(None, Some(name));
+    }
     let opencode = if client == "opencode" {
         Some(crate::opencode::Config::load(config_file, opencode_format).await?)
     } else {
@@ -79,9 +102,12 @@ pub async fn connect(
     for s in &scopes {
         lockerd::auth::Scope::parse(s)?;
     }
+    let token_name = symbiont
+        .as_ref()
+        .map_or_else(|| client.to_owned(), |s| s.token_name());
     let token_path = blob_client::home()?
         .join("connections")
-        .join(format!("{client}.json"));
+        .join(format!("{token_name}.json"));
     let saved = std::fs::read(&token_path)
         .ok()
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
@@ -101,9 +127,9 @@ pub async fn connect(
     let token = match token {
         Some(t) => t,
         None => {
-            let _ = blob_client::call("token.revoke", json!({"name":client})).await;
-            let t =
-                blob_client::call("token.create", json!({"name":client,"scopes":scopes})).await?;
+            let _ = blob_client::call("token.revoke", json!({"name":token_name})).await;
+            let t = blob_client::call("token.create", json!({"name":token_name,"scopes":scopes}))
+                .await?;
             let token = t["token"].as_str().ok_or_else(Error::internal)?.to_owned();
             lockerd::config::private_write(
                 &token_path,
@@ -114,6 +140,9 @@ pub async fn connect(
         }
     };
     let executable = std::env::current_exe().map_err(|_| Error::internal())?;
+    if let Some(config) = symbiont {
+        return config.write(Some(&token_path), None);
+    }
     let mut env = json!({"BLOB_TOKEN":token});
     if let Some(p) = &home {
         env["BLOB_HOME"] = json!(p);

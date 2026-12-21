@@ -212,6 +212,8 @@ impl Client {
         Ok(c)
     }
     pub async fn call(&mut self, method: &str, params: Value) -> Result<Value> {
+        let run_id = std::env::var("BLOB_RUN_ID").ok();
+        blob_ipc::validate_run_id(run_id.as_deref())?;
         let id = self.next;
         self.next += 1;
         let request = Request {
@@ -219,6 +221,7 @@ impl Client {
             id: json!(id),
             method: method.into(),
             params,
+            run_id,
         };
         let mut b = serde_json::to_vec(&request).map_err(|_| Error::internal())?;
         if b.len() > blob_ipc::MAX_FRAME {

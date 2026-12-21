@@ -51,7 +51,8 @@ Choose your apps, save the recovery phrase, then restart the apps. Setup install
 the signed release, configures your terminal path and connects your clients.
 Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor, plus
 [Google Antigravity](QUICKSTART.md#google-antigravity) in v0.1.2 and later.
-[Symbiont](QUICKSTART.md#symbiont) connects through MCP with SchemaPin verification.
+[Symbiont](spec/SYMBIONT.md) pairs Blob's shared state with tool policy and protected
+run journals. Native setup and inspection commands are in development for the next release.
 
 On Windows, install the MSI and open **Set up Blob** from Start. It includes the
 required runtime and adds `blob` to your user PATH.
@@ -93,7 +94,7 @@ state = locker.resume('review')
 | Topic | Guide |
 |---|---|
 | Prompt recipes | [Handoffs, research and parallel work](https://blob.locker/docs/#prompt-recipes) |
-| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demo](demo/demo.md) · [Agent skill](skills/blob/SKILL.md) |
+| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demo](demo/demo.md) · [Agent guide](agent-guide.md) · [Agent skill](skills/blob/SKILL.md) |
 | Storage | [Providers and recovery](spec/STORAGE.md) |
 | Reference | [MCP](spec/MCP.md) · [Storage format](spec/FORMAT.md) · [Design](DECISIONS.md) |
 | Validation | [Verification](spec/VERIFICATION.md) · [Benchmarks](spec/PERFORMANCE.md) |

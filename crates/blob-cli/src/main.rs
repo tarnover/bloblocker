@@ -7,9 +7,11 @@ use std::{
     path::PathBuf,
 };
 mod connect;
+mod inspection;
 mod opencode;
 mod recovery;
 mod skill;
+mod symbiont;
 #[derive(Parser)]
 #[command(
     name = "blob",
@@ -26,7 +28,7 @@ struct Cli {
 enum Command {
     Init(Init),
     Connect {
-        /// Client: claude-desktop, claude-code, codex, opencode, cursor, antigravity or print.
+        /// Client: claude-desktop, claude-code, codex, opencode, cursor, antigravity, symbiont or print.
         client: String,
         /// OpenCode config format; otherwise detect existing config or installed CLI.
         #[arg(long, value_enum)]
@@ -37,6 +39,9 @@ enum Command {
         scope_preset: Option<String>,
         #[arg(long)]
         config_file: Option<PathBuf>,
+        /// Symbiont: read an existing scoped token from this runtime environment variable.
+        #[arg(long, conflicts_with_all = ["scope", "scope_preset"])]
+        token_env: Option<String>,
         /// Install the bundled Blob handoff skill for this client.
         #[arg(long)]
         skill: bool,
@@ -83,7 +88,22 @@ enum Command {
         include_deleted: bool,
     },
     Log {
+        /// Object history; omit for local daemon activity (admin only).
+        target: Option<String>,
+        #[arg(long, conflicts_with = "target")]
+        agent: Option<String>,
+        #[arg(long, conflicts_with = "target")]
+        run_id: Option<String>,
+        #[arg(long, conflicts_with = "target", default_value_t = 50, value_parser = clap::value_parser!(u64).range(1..=1000))]
+        limit: u64,
+    },
+    /// Compare retained object versions; defaults to the latest two.
+    Diff {
         target: String,
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..))]
+        from: Option<u64>,
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..))]
+        to: Option<u64>,
     },
     Restore {
         target: String,
@@ -318,6 +338,7 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
             scope,
             scope_preset,
             config_file,
+            token_env,
             skill,
             skill_dir,
         } => {
@@ -330,13 +351,16 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
             } else {
                 None
             };
-            lockerd::start().await?;
+            if token_env.is_none() {
+                lockerd::start().await?;
+            }
             let mut connected = connect::connect(
                 &client,
                 scope,
                 scope_preset.as_deref(),
                 config_file.as_deref(),
                 opencode_format,
+                token_env.as_deref(),
             )
             .await?;
             if let Some(path) = skill_path
@@ -461,7 +485,35 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
             }
             result
         }
-        Command::Log { target } => rpc("obj.versions", ref_params(&target)?).await?,
+        Command::Log {
+            target,
+            agent,
+            run_id,
+            limit,
+        } => {
+            let value = if let Some(target) = target {
+                rpc("obj.versions", ref_params(&target)?).await?
+            } else {
+                rpc(
+                    "admin.audit",
+                    json!({"agent":agent,"run_id":run_id,"limit":limit}),
+                )
+                .await?
+            };
+            if !json_output {
+                inspection::print_log(&value);
+                return Ok(None);
+            }
+            value
+        }
+        Command::Diff { target, from, to } => {
+            let value = inspection::diff(ref_params(&target)?, from, to).await?;
+            if !json_output {
+                inspection::print_diff(&value);
+                return Ok(None);
+            }
+            value
+        }
         Command::Restore { target, version } => {
             let mut p = ref_params(&target)?;
             p["version"] = json!(version);
@@ -621,7 +673,17 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
             blob_mcp::run().await?;
             return Ok(None);
         }
-        Command::Gc => rpc("admin.gc", json!({})).await?,
+        Command::Gc => {
+            let value = rpc("admin.gc", json!({})).await?;
+            if !json_output {
+                println!(
+                    "Expired objects: {}. Pruned versions: {}.",
+                    value["tombstoned"], value["pruned"]
+                );
+                return Ok(None);
+            }
+            value
+        }
         Command::Doctor {
             backend_probe,
             migrate_namespace_keys,

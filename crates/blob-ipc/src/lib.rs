@@ -1,6 +1,8 @@
 //! Shared IPC errors and serializable protocol types.
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+mod tools;
+pub use tools::signed_tools;
 #[derive(Clone, Debug, Serialize, Deserialize, thiserror::Error)]
 #[error("{code}: {message}")]
 pub struct Error {
@@ -53,6 +55,23 @@ pub struct Request {
     pub method: String,
     #[serde(default)]
     pub params: Value,
+    /// Caller-supplied correlation label, not authenticated runtime identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+}
+pub fn validate_run_id(run_id: Option<&str>) -> Result<()> {
+    if run_id.is_some_and(|id| {
+        id.is_empty()
+            || id.len() > 128
+            || !id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_.:/".contains(&c))
+    }) {
+        return Err(Error::invalid(
+            "Run ID must be 1–128 ASCII letters, digits or -_.:/",
+        ));
+    }
+    Ok(())
 }
 pub fn response(id: Value, result: Result<Value>) -> Value {
     match result {

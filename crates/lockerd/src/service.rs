@@ -93,6 +93,54 @@ impl State {
             ));
         }
         match method {
+            // Runtime brokers receive the same signed contracts as the stdio server.
+            // No filesystem access or administrator operation is exposed here.
+            "mcp.tools" => Ok(json!({"tools":blob_ipc::signed_tools()})),
+            "mcp.call" => {
+                if who.admin {
+                    return Err(Error::new(
+                        "forbidden",
+                        "Runtime brokers require a scoped client token",
+                    ));
+                }
+                let name = string(&p, "name")?;
+                let method = broker_method(name)?;
+                let mut args = p
+                    .get("arguments")
+                    .filter(|v| v.is_object())
+                    .cloned()
+                    .ok_or_else(|| Error::invalid("Tool arguments must be an object"))?;
+                if args.get("source").is_some() || args.get("save_to").is_some() {
+                    return Err(Error::new(
+                        "forbidden",
+                        "The runtime broker accepts inline content only",
+                    ));
+                }
+                if name == "blob_checkpoint" {
+                    if args["auto_context"].as_bool() != Some(false) {
+                        return Err(Error::invalid(
+                            "Broker checkpoints require auto_context=false and explicit context",
+                        ));
+                    }
+                    args.as_object_mut()
+                        .ok_or_else(Error::internal)?
+                        .remove("auto_context");
+                }
+                if name == "blob_put"
+                    && args["content"]
+                        .as_str()
+                        .is_some_and(|s| s.len() > 1024 * 1024)
+                {
+                    return Err(Error::new("too_large", "Inline content exceeds 1 MiB"));
+                }
+                if name == "blob_get" && number(&args, "max_tokens", 8000)? > 32768 {
+                    return Err(Error::new(
+                        "too_large",
+                        "Broker reads allow at most 32768 tokens; use ranges and follow next",
+                    ));
+                }
+                Box::pin(self.dispatch(who, method, args)).await
+            }
             "obj.put" => {
                 let ns = string(&p, "namespace")?;
                 who.require(ns, 'w')?;
@@ -239,6 +287,10 @@ impl State {
             "admin.gc" => {
                 who.require_admin()?;
                 self.engine.gc().await
+            }
+            "admin.audit" => {
+                who.require_admin()?;
+                crate::activity::read(&p)
             }
             "admin.doctor" => {
                 who.require_admin()?;
@@ -597,7 +649,7 @@ impl State {
                 }
             }
             return Ok(
-                json!({"trust":"untrusted_data","checkpoint":checkpoint,"version":object.entry.version,"written_by":object.entry.meta.written_by,"history":history,"artifacts":artifacts}),
+                json!({"uri":object.uri,"trust":"untrusted_data","checkpoint":checkpoint,"version":object.entry.version,"written_by":object.entry.meta.written_by,"history":history,"artifacts":artifacts}),
             );
         }
         let limit = number(p, "limit", 10)? as usize;
@@ -637,5 +689,15 @@ impl State {
             out.push(json!({"task":d["task"],"title":d["title"],"status":d["status"],"summary":d["summary"],"next_action":d["next_action"],"updated_at":e.meta.created_at,"written_by":e.meta.written_by,"version":e.version,"uri":uri}));
         }
         Ok(json!({"checkpoints":out,"trust":"untrusted_data"}))
+    }
+}
+pub(crate) fn broker_method(name: &str) -> Result<&'static str> {
+    match name {
+        "blob_put" => Ok("obj.put"),
+        "blob_get" => Ok("obj.get"),
+        "blob_list" => Ok("obj.list"),
+        "blob_checkpoint" => Ok("ckpt.save"),
+        "blob_resume" => Ok("ckpt.resume"),
+        _ => Err(Error::invalid("Unknown broker tool")),
     }
 }
