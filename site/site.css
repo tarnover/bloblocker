@@ -86,8 +86,7 @@ h1 > span { color: var(--accent-text); }
 .art-note { position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 9px; font: 600 13px/1.5 var(--mono); padding: 8px 13px; border: 2px solid var(--ink); color: var(--ink); border-radius: 6px; box-shadow: 3px 3px 0 var(--ink); }
 .note-top { top: -14px; right: -8px; background: var(--cream); transform: rotate(5deg); }
 .note-bottom { bottom: -29px; right: 15px; background: var(--mint); transform: rotate(-4deg); }
-.mini-lock { display: inline-block; position: relative; width: 13px; height: 12px; border: 2px solid currentColor; border-radius: 2px; flex-shrink: 0; margin-top: 6px; }
-.mini-lock::before { content: ""; position: absolute; width: 7px; height: 8px; top: -9px; left: 1px; border: 2px solid currentColor; border-bottom: 0; border-radius: 5px 5px 0 0; }
+.mini-lock { display: block; width: 20px; height: 20px; flex-shrink: 0; }
 .compatibility { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding-block: 26px; border-block: 1px solid var(--subtle); font-weight: 600; font-size: 18px; }
 .compatibility-label { font: 400 12px/1.6 var(--mono); color: var(--muted); letter-spacing: .06em; }
 section:not(.hero) { padding-block: 104px 0; }
@@ -154,8 +153,7 @@ h3 { font-weight: 800; }
 .text-link { color: var(--accent-text); font-weight: 600; font-size: 17px; }
 .setup-stamp { display: flex; align-items: center; gap: 16px; padding: 24px 0 0; margin-top: 22px; border-top: 1px dashed var(--subtle); font-size: 15px; line-height: 1.5; color: var(--muted); }
 .setup-stamp strong { color: var(--text); font-weight: 600; }
-.setup-stamp .mini-lock { width: 21px; height: 20px; margin-inline: 4px; color: var(--accent-text); }
-.setup-stamp .mini-lock::before { width: 13px; height: 11px; top: -12px; left: 2px; border-radius: 8px 8px 0 0; }
+.setup-stamp .mini-lock { width: 32px; height: 32px; color: var(--accent-text); }
 .commands { display: grid; gap: 24px; min-width: 0; align-content: start; }
 .command-block { border: 2px solid var(--line); border-radius: 10px; background: #15111d; color: #ecdefc; overflow: hidden; }
 .command-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-bottom: 1px solid #3c334b; }
