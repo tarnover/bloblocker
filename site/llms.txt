@@ -20,7 +20,7 @@ setup, tool policy and SchemaPin verification.
 
 - [Agent guide](https://blob.locker/agent-guide.md): Connection setup, MCP tools, versioned handoffs and trust boundaries.
 - [User guide and prompt recipes](https://blob.locker/docs/): First note, agent handoffs, research, shared guidelines, decision logs and parallel sessions.
-- [Quickstart](https://blob.locker/docs/quickstart/): Install, connect apps, save a first note and read it in another session.
+- [Quickstart](https://blob.locker/docs/quickstart/): Install, connect apps, try a failed-build handoff or check your connection.
 - [Pair with Symbiont](https://blob.locker/docs/symbiont/): Required builds, project configuration, scoped CI tokens and governed handoffs.
 - [Inspect saved work](https://blob.locker/docs/inspection/): Local activity logs, retained version diffs and garbage collection.
 - [Signed installation](https://blob.locker/docs/signed-releases/): Linux/macOS installer, Windows MSI, release verification and upgrades.

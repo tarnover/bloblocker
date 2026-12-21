@@ -4,8 +4,8 @@
   "title": "Hand over an incident",
   "mode": "scripted MCP sessions; no model calls",
   "blob_version": "blob 0.2.0",
-  "recorded_at": "2026-12-21T18:12:55.887673+00:00",
-  "runner_sha256": "10d83e447244e5a1fea4373bb7c63d51cd0f6fea22de208dce1c3f0d1a2caa92",
+  "recorded_at": "2026-12-21T19:04:16.362196+00:00",
+  "runner_sha256": "d0862cbebb8e05bfe8982ea65a6380b0a1804cefa642b1f2d67246c05f889cc3",
   "fixture_sha256": "39394f7332fa24537735a06c80d7e30649e054d90fe4b482a09d3d8e72c48874",
   "steps": [
     {

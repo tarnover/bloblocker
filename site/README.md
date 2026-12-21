@@ -56,6 +56,14 @@ python3 examples/demos.py run all --record site/demos/records
 The site build rejects stale records. Players have manual controls and expose
 all steps without JavaScript. Live-agent prompts live in `examples/`.
 
+For a real-agent video, use the [handoff exercise](../examples/handoff.md).
+Record actual Claude Code and Codex terminals: the first agent saves its finding
+and a checked alternative explanation; close it, then record a fresh agent
+retrieving that evidence and passing the tests.
+Keep credentials and recovery phrases out of the recording. Label accelerated
+segments and link the full recording alongside any short cut. Until captured,
+keep the current replay labeled as scripted; it does not demonstrate model behavior.
+
 Provider marks come from [AWS](https://aws.amazon.com/s3/),
 [Cloudflare](https://www.cloudflare.com/press/press-kit/),
 [DigitalOcean](https://www.digitalocean.com/press/brand),

@@ -202,20 +202,31 @@ def handoff(demo, repo):
     require(not ok and 'test_partial_batch' in output, 'Expected the partial-batch regression.')
     demo.step('Test runner', 'Two jobs never get dispatched', '7 tests run · 1 failure\nExpected [[1, 2, 3], [4, 5]]; got [[1, 2, 3]].',
               'This is a real failing test in the offline sample app.')
-    finding = 'The batch loop drops the final partial batch. Include every start offset below len(items). Keep order and size validation.\n'
+    probe = command([sys.executable, '-m', 'unittest',
+                     'test_dispatch.BatchTests.test_invalid_size', '-v'], cwd=repo)
+    probe_output = probe.stdout + probe.stderr
+    require('Ran 1 test' in probe_output and 'OK' in probe_output,
+            'The invalid-size check did not complete.')
+    finding = ('Observed: five jobs produce only one batch; the last two are dropped.\n'
+               'Ruled out: a missing size guard; zero-size input is rejected.\n'
+               'Cause: the loop stops before the final partial batch.\n')
+    next_action = 'Fix the loop bounds, keep size validation, run all seven tests and commit.'
     with demo.session('investigator', repo) as first:
-        evidence = demo.put(first, 'test-output.txt', output)
+        evidence = demo.put(first, 'test-output.txt', output + '\nSize validation probe:\n' + probe_output)
         note = demo.put(first, 'findings.md', finding)
         demo.checkpoint(first, 'build-fix', 'The partial-batch failure is reproduced.',
-                        'Fix batches(), run all seven tests, and commit the fix.', [note, evidence])
+                        next_action, [note, evidence])
         # A later edit must not silently change evidence already referenced by a handoff.
         demo.put(first, 'findings.md', 'Later note for a separate investigation.\n', 1)
-    demo.step('Session A', 'Save the finding and the next step', 'findings.md @1\ntest-output.txt @1\nbuild-fix · checkpoint 1',
+    demo.step('Session A', 'Save what the investigation established', finding + '\nfindings.md @1 · test-output.txt @1',
               'The checkpoint records this branch and commit. Session A now exits.')
     with demo.session('implementer', repo) as second:
         state, contents = demo.resume(second, 'build-fix', repo)
         require(contents[0] == finding, 'Resume did not read the original pinned finding.')
-        demo.step('Fresh session B', 'Read the saved evidence', 'blob_resume → build-fix\nblob_get → findings.md @1\nBranch and HEAD match.',
+        require(contents[1].endswith(probe_output), 'Resume did not read the saved probe output.')
+        require(state['checkpoint']['next_action'] == next_action, 'The next action did not carry over.')
+        demo.step('Fresh session B', 'Read the original investigation',
+                  'blob_get → findings.md @1\n' + contents[0] + '\nNext: ' + state['checkpoint']['next_action'],
                   'A newer note exists, but this handoff still reads the revision it referenced.')
         path = repo / 'dispatch.py'
         path.write_text(path.read_text().replace(BUG, FIX))
@@ -322,7 +333,7 @@ def prepare(root, scenario):
              'Save evidence and decisions, not private model reasoning. Do not push this fixture.\n')
     if scenario == 'handoff':
         task = 'build-fix-' + suffix
-        prompts = f'''# Failed-build handoff\n\n{scope}\n## Session A\n\nRun the seven unit tests and investigate the failure. Leave code unchanged. Save findings.md and test-output.txt in Blob, checkpoint `{task}` with the cause, pinned evidence and a concrete next action, then stop.\n\n## Session B\n\nUse Blob to resume `{task}`. Read its pinned evidence and check the Git context against this checkout. Fix the bug, run all seven tests and commit locally. Save verification.txt and update the checkpoint to done only after the tests pass.\n'''
+        prompts = f'''# Failed-build handoff\n\n{scope}\n## Session A\n\nRun the seven unit tests and investigate the failure. Check at least one plausible alternative explanation and record the test result that rules it out; do not invent a check. Leave code unchanged. Save findings.md and test-output.txt in Blob, checkpoint `{task}` with the cause, pinned evidence and a concrete next action, then stop.\n\n## Session B\n\nUse Blob to resume `{task}`. Read its pinned evidence and check the Git context against this checkout. Report the saved finding and the ruled-out explanation before making changes. Fix the bug, run all seven tests and commit locally. Save verification.txt and update the checkpoint to done only after the tests pass.\n'''
         (repo / 'DEMO.md').write_text(prompts)
     elif scenario == 'worktrees':
         tasks = [f'{name}-{suffix}' for name in ('candidate-a', 'candidate-b')]

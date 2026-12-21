@@ -4,8 +4,8 @@
   "title": "Fix a failed build across agents",
   "mode": "scripted MCP sessions; no model calls",
   "blob_version": "blob 0.2.0",
-  "recorded_at": "2026-12-21T18:12:55.220643+00:00",
-  "runner_sha256": "10d83e447244e5a1fea4373bb7c63d51cd0f6fea22de208dce1c3f0d1a2caa92",
+  "recorded_at": "2026-12-21T19:04:15.694820+00:00",
+  "runner_sha256": "d0862cbebb8e05bfe8982ea65a6380b0a1804cefa642b1f2d67246c05f889cc3",
   "fixture_sha256": "39394f7332fa24537735a06c80d7e30649e054d90fe4b482a09d3d8e72c48874",
   "steps": [
     {
@@ -16,14 +16,14 @@
     },
     {
       "actor": "Session A",
-      "title": "Save the finding and the next step",
-      "output": "findings.md @1\ntest-output.txt @1\nbuild-fix \u00b7 checkpoint 1",
+      "title": "Save what the investigation established",
+      "output": "Observed: five jobs produce only one batch; the last two are dropped.\nRuled out: a missing size guard; zero-size input is rejected.\nCause: the loop stops before the final partial batch.\n\nfindings.md @1 \u00b7 test-output.txt @1",
       "caption": "The checkpoint records this branch and commit. Session A now exits."
     },
     {
       "actor": "Fresh session B",
-      "title": "Read the saved evidence",
-      "output": "blob_resume \u2192 build-fix\nblob_get \u2192 findings.md @1\nBranch and HEAD match.",
+      "title": "Read the original investigation",
+      "output": "blob_get \u2192 findings.md @1\nObserved: five jobs produce only one batch; the last two are dropped.\nRuled out: a missing size guard; zero-size input is rejected.\nCause: the loop stops before the final partial batch.\n\nNext: Fix the loop bounds, keep size validation, run all seven tests and commit.",
       "caption": "A newer note exists, but this handoff still reads the revision it referenced."
     },
     {
