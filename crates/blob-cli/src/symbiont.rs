@@ -18,6 +18,11 @@ fn read_optional(path: &Path) -> Result<String> {
 }
 
 impl Config {
+    pub fn token_name(&self) -> String {
+        let id = blob_crypto::hash(self.path.as_os_str().as_encoded_bytes());
+        format!("symbiont-{}", hex::encode(&id[..16]))
+    }
+
     pub fn load(path: Option<&Path>) -> Result<Self> {
         let path = std::path::absolute(path.unwrap_or_else(|| Path::new("mcp-config.toml")))
             .map_err(|_| Error::invalid("Invalid Symbiont project path"))?;
@@ -147,6 +152,7 @@ impl Config {
         Ok(
             json!({"client":"symbiont","configured":true,"changed":changed,"path":self.path,
             "backup":backup,"tools_created":created,
+            "token_name":token_file.and_then(|p| p.file_stem()).and_then(|s| s.to_str()),
             "next":"Use a Symbiont build with the Blob runtime broker. Review project policy, start the Blob daemon, then validate tools and run your agent."}),
         )
     }

@@ -6,7 +6,7 @@ Available in the next release. These commands run locally without an agent.
 blob log projects/demo/findings.md
 blob diff projects/demo/findings.md
 blob diff projects/demo/findings.md --from 1 --to 3
-blob log --agent symbiont --limit 25
+blob log --agent AGENT_NAME --limit 25
 blob log --run-id RUN_ID
 blob gc
 ```
@@ -17,7 +17,8 @@ version. Pins do not protect versions from retention or deletion.
 
 `log` without a target reads recent activity from this machine's daemon log.
 It requires administrator access, filters exact agent/run IDs, and reads at most
-the last 8 MiB. It is not a complete locker-wide or tamper-proof audit trail.
+the last 8 MiB. Use the connection's printed `token_name` or `blob token ls` to
+find `AGENT_NAME`. It is not a complete locker-wide or tamper-proof audit trail.
 `BLOB_RUN_ID` labels ordinary calls; Symbiont supplies its protected run UUID so
 operators can correlate activity with its verified journal. No file contents or
 tokens are recorded in the activity log. It records opaque object IDs and

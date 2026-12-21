@@ -102,9 +102,12 @@ pub async fn connect(
     for s in &scopes {
         lockerd::auth::Scope::parse(s)?;
     }
+    let token_name = symbiont
+        .as_ref()
+        .map_or_else(|| client.to_owned(), |s| s.token_name());
     let token_path = blob_client::home()?
         .join("connections")
-        .join(format!("{client}.json"));
+        .join(format!("{token_name}.json"));
     let saved = std::fs::read(&token_path)
         .ok()
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
@@ -124,9 +127,9 @@ pub async fn connect(
     let token = match token {
         Some(t) => t,
         None => {
-            let _ = blob_client::call("token.revoke", json!({"name":client})).await;
-            let t =
-                blob_client::call("token.create", json!({"name":client,"scopes":scopes})).await?;
+            let _ = blob_client::call("token.revoke", json!({"name":token_name})).await;
+            let t = blob_client::call("token.create", json!({"name":token_name,"scopes":scopes}))
+                .await?;
             let token = t["token"].as_str().ok_or_else(Error::internal)?.to_owned();
             lockerd::config::private_write(
                 &token_path,

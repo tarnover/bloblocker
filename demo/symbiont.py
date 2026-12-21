@@ -95,6 +95,10 @@ def main():
             assert Path(spec['blob']['token_file']).read_bytes() == saved_token
             cli('connect', 'symbiont', '--token-env', 'invalid-name', code=2)
             cli('connect', 'cursor', '--token-env', 'BLOB_CI_TOKEN', code=2)
+            other = cli('connect', 'symbiont', '--config-file', str(root / 'other/mcp-config.toml'),
+                        '--scope', 'projects/other:rw')
+            assert other['token_name'] != result['token_name']
+            assert Path(spec['blob']['token_file']).read_bytes() == saved_token
             broker = Broker(spec['blob']['socket'], token)
             clients.append(broker)
             mcp = MCP(env, root, token)

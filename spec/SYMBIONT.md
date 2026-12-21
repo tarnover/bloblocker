@@ -22,6 +22,8 @@ Setup preserves other servers in `mcp-config.toml`, backs up changed settings,
 and creates five `tools/blob_*.clad.toml` manifests. Existing manifests are
 preserved so operator restrictions survive setup. The project config refers to
 a private connection token file; it contains no token or locker key.
+Each project config gets its own scoped token. Setup prints its `token_name` for
+activity filtering and revocation; changing another project's setup leaves it alone.
 
 Review the manifests and configure Symbiont policy for the namespaces and tools
 each agent needs. Blob's token scopes independently restrict storage access.
