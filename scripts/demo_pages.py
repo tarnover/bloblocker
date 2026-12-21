@@ -57,9 +57,5 @@ def recording(base_path):
         '<figcaption><strong>48 seconds · Real agent sessions.</strong> '
         'Selected CLI output, edited for length. '
         '<a href="' + media + 'handoff-full.mp4">Full capture (1:45)</a> · '
-        '<a href="' + media + 'handoff-transcript.txt">Transcript</a><br>'
-        'Music by <a href="https://www.youtube.com/whitebataudio" target="_blank" '
-        'rel="noopener noreferrer">Karl Casey @ White Bat Audio</a> — '
-        '<a href="https://karlcasey.bandcamp.com/track/hackers" target="_blank" '
-        'rel="noopener noreferrer">“Hackers”</a>.'
+        '<a href="' + media + 'handoff-transcript.txt">Transcript</a>'
         '</figcaption></figure>')
