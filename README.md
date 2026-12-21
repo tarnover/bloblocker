@@ -42,8 +42,8 @@ curl -fsSL https://blob.locker/install.sh | sh
 
 Choose your apps, save the recovery phrase, then restart the apps. Setup installs
 the signed release, configures your terminal path and connects your clients.
-Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor.
-[Google Antigravity](QUICKSTART.md#google-antigravity) connects through manual MCP setup.
+Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor, plus
+[Google Antigravity](QUICKSTART.md#google-antigravity) in v0.1.2 and later.
 [Symbiont](QUICKSTART.md#symbiont) connects through MCP with SchemaPin verification.
 
 On Windows 11 x64, use the [Windows setup](spec/SIGNED-RELEASES.md#windows-11-x64).

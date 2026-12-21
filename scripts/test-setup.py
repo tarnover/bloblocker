@@ -80,6 +80,10 @@ case "$1" in
     mkdir -p "$BLOB_HOME"
     printf 'fixture locker\\n' > "$BLOB_HOME/config.toml" ;;
   connect)
+    if [ "$2" = --help ]; then
+      if [ "${BLOB_TEST_OLD_RELEASE:-}" != yes ]; then printf 'Clients: antigravity\\n'; fi
+      exit 0
+    fi
     if [ "${BLOB_TEST_CONNECT_FAIL:-}" = "$2" ]; then
       printf '{"configured":false,"token":"DO_NOT_ECHO"}\\n'
     else printf '{"configured":true}\\n'; fi ;;
@@ -216,17 +220,18 @@ esac
     def test_guided_pipe_connects_selected_apps_and_keeps_word_check(self):
         self.guided_binary()
         status, output = self.terminal([
-            ('Choose numbers', '1,2,3,4,5'),
+            ('Choose numbers', '1,2,3,4,5,6'),
             ('Create a new local locker?', ''),
             ('Recovery word check:', 'fixture-word'),
         ])
         self.assertEqual(status, 0, output)
         calls = (self.root / 'calls').read_text().splitlines()
         self.assertIn('init', calls)
-        for client in ('claude-code', 'codex', 'opencode'):
+        for client in ('claude-code', 'codex', 'opencode', 'antigravity'):
             self.assertIn(f'connect {client} --skill', calls)
         self.assertIn('connect claude-desktop', calls)
         self.assertIn('connect cursor', calls)
+        self.assertIn('6  Google Antigravity', output)
         self.assertIn('Locker check passed', output)
         self.assertIn('Next: see it work in Claude Desktop', output)
         note = re.search(r'name "(hello-[A-Za-z0-9]+\.txt)"', output).group(1)
@@ -294,7 +299,8 @@ esac
         notes = self.root / 'locker/notes/getting-started'
         previous = {}
         for client, title in [('claude-code', 'Claude Code'), ('codex', 'Codex'),
-                              ('opencode', 'OpenCode'), ('cursor', 'Cursor')]:
+                              ('opencode', 'OpenCode'), ('cursor', 'Cursor'),
+                              ('antigravity', 'Google Antigravity')]:
             status, output = self.terminal([], '--client', client)
             self.assertEqual(status, 0, output)
             self.assertIn(f'Next: see it work in {title}', output)
@@ -303,6 +309,18 @@ esac
             current = {p.name: p.read_bytes() for p in notes.iterdir()}
             self.assertEqual(len(current), len(previous) + 1)
             previous = current
+
+    def test_older_release_does_not_offer_unsupported_antigravity(self):
+        self.guided_binary()
+        self.env['BLOB_TEST_OLD_RELEASE'] = 'yes'
+        status, output = self.terminal([('Choose numbers', '')])
+        self.assertEqual(status, 0, output)
+        self.assertNotIn('6  Google Antigravity', output)
+        status, output = self.terminal([], '--client', 'antigravity')
+        self.assertNotEqual(status, 0)
+        self.assertIn('requires Blob v0.1.2 or later', output)
+        self.assertNotIn('init', (self.root / 'calls').read_text().splitlines())
+        self.assertNotIn('connect antigravity --skill', (self.root / 'calls').read_text())
 
     def test_bootstrap_verifier_is_pinned_before_execution(self):
         bootstrap = self.fixture.assets / 'cosign-bootstrap'

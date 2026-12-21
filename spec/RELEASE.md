@@ -1,7 +1,6 @@
-# blob.locker v0.1.1
+# blob.locker v0.1.2
 
-- Windows MSI with guided setup and upgrade, repair and uninstall support.
-- Faster macOS writes and checkpoints: 51% higher throughput in the M2 concurrency benchmark.
-- Searchable reference docs at [blob.locker/docs](https://blob.locker/docs/).
+- Connect Google Antigravity and install the handoff skill with `blob connect antigravity --skill`.
+- Choose Antigravity during guided setup on macOS, Linux or Windows.
 
 [Install and verify](https://blob.locker/docs/signed-releases/)

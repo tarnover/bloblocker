@@ -7,14 +7,15 @@ and stored in a local folder or S3-compatible storage. Agents explicitly save
 and retrieve state; Blob does not collect conversations automatically.
 
 Supported agents include Claude Desktop, Claude Code, Codex, OpenCode, Cursor,
-Google Antigravity and Symbiont. Antigravity and Symbiont use manual MCP setup;
-Symbiont also verifies SchemaPin signatures. See the quickstart for instructions.
+Google Antigravity and Symbiont. Blob v0.1.2+ connects Antigravity with
+`blob connect antigravity --skill`. Symbiont uses manual MCP setup with SchemaPin
+verification. See the quickstart for instructions.
 
 ## Getting started
 
 - [User guide and prompt recipes](https://blob.locker/docs/): First note, agent handoffs, research, shared guidelines, decision logs and parallel sessions.
 - [Quickstart](https://raw.githubusercontent.com/tarnover/bloblocker/main/QUICKSTART.md): Install, connect apps, save a first note and read it in another session.
-- [Google Antigravity setup](https://blob.locker/docs/quickstart/#google-antigravity): Manual MCP connection and optional handoff skill.
+- [Google Antigravity setup](https://blob.locker/docs/quickstart/#google-antigravity): Native connection, handoff skill and manual setup.
 - [Blob skill](https://raw.githubusercontent.com/tarnover/bloblocker/main/skills/blob/SKILL.md): Agent instructions for saving, checkpointing and resuming work.
 
 ## Reference

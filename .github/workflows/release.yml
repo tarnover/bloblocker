@@ -134,6 +134,9 @@ jobs:
         run: python3 demo/e2e.py
         env:
           BLOB_BINARY: ${{ runner.temp }}/blob-install/bin/blob
+      - if: runner.os != 'Windows'
+        name: Check packaged client connections and first-use setup
+        run: python3 scripts/check-setup-release.py "$RUNNER_TEMP/blob-install/bin/blob"
       - if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: python3 scripts/test-release.py
       - uses: actions/upload-artifact@v4

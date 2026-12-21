@@ -201,6 +201,37 @@ def main():
    cursor=root/'cursor.json';cursor.write_text('{"other": 17, "mcpServers": {"existing": {"command": "keep"}}}')
    registered=cli('connect','cursor','--config-file',str(cursor));assert registered['configured'];assert json.loads(cursor.read_text())['other']==17
    assert json.loads(cursor.read_text())['mcpServers']['blob']['env']['BLOB_HOME']==str(home)
+   antigravity=root/'antigravity/mcp_config.json';antigravity.parent.mkdir()
+   original_config='{"theme":"keep","mcpServers":{"existing":{"command":"keep"}}}'
+   antigravity.write_text(original_config)
+   ant_skills=root/'antigravity/skills';ant_skill=ant_skills/'blob/SKILL.md'
+   ant_args=['connect','antigravity','--config-file',str(antigravity),'--skill','--skill-dir',str(ant_skills)]
+   cli('connect','antigravity','--config-file',str(antigravity),'--skill',code=2)
+   assert antigravity.read_text()==original_config
+   connected=cli(*ant_args)
+   assert connected['configured'] and connected['skill']['installed']
+   assert pathlib.Path(connected['backup']).read_text()==original_config
+   ant_config=json.loads(antigravity.read_text());ant_server=ant_config['mcpServers']['blob']
+   assert ant_config['theme']=='keep' and ant_config['mcpServers']['existing']=={'command':'keep'}
+   assert ant_server['command']==BINARY and ant_server['args']==['mcp']
+   assert ant_server['env']['BLOB_HOME']==str(home) and all(isinstance(v,str) for v in ant_server['env'].values())
+   assert ant_skill.read_bytes()==bundled
+   previous=antigravity.read_bytes();again=cli(*ant_args)
+   assert not again['changed'] and not again['skill']['changed'] and antigravity.read_bytes()==previous
+   ant_skill.write_text('Local Antigravity instructions');upgraded=cli(*ant_args)
+   assert pathlib.Path(upgraded['skill']['backup']).read_text()=='Local Antigravity instructions'
+   assert ant_skill.read_bytes()==bundled
+   antigravity.write_text('{broken');cli(*ant_args,code=2);assert antigravity.read_text()=='{broken'
+   antigravity.write_bytes(previous)
+   ant_client=MCP(env,cwd,ant_server['env']['BLOB_TOKEN']);clients.append(ant_client)
+   assert len(ant_client.call('tools/list',{})['result']['tools'])==5
+   ant_note=ant_client.tool('blob_put',{'namespace':'getting-started','name':'antigravity.txt','content':'Hello from Antigravity','if_version':0})
+   assert ant_client.tool('blob_get',{'uri':ant_note['uri']})['content']=='Hello from Antigravity'
+   if os.name!='nt':
+    ant_default=cli('connect','antigravity','--skill',custom_env=isolated)
+    assert pathlib.Path(ant_default['path'])==root/'agent-home/.gemini/config/mcp_config.json'
+    assert pathlib.Path(ant_default['skill']['path'])==root/'agent-home/.gemini/config/skills/blob/SKILL.md'
+    assert json.loads(pathlib.Path(ant_default['path']).read_text())['mcpServers']['blob']==ant_server
    assert cli('connect','print')['mcpServers']['blob']['env']['BLOB_HOME']==str(home)
    cli('doctor','--backend-probe');assert cli('status')['daemon']=='running'
    phrase=root/'phrase';phrase.write_text(init['recovery_phrase']);other={**env,'BLOB_HOME':str(root/'recovered')};homes.append(other)

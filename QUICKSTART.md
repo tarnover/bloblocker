@@ -107,6 +107,7 @@ Run the commands for your clients, then restart them:
 blob connect claude-code --skill
 blob connect codex --skill
 blob connect opencode --skill
+blob connect antigravity --skill  # v0.1.2+
 blob connect claude-desktop
 blob connect cursor
 ```
@@ -124,33 +125,28 @@ clients can use `blob connect print` and [the skill](skills/blob/SKILL.md).
 
 ### Google Antigravity
 
-Google Antigravity works with Blob through stdio MCP. After installing Blob and
-initializing your locker with `blob init`, generate the connection settings:
+Google Antigravity works with Blob through stdio MCP. With Blob v0.1.2 or later,
+initialize your locker with `blob init` if needed, then run:
 
 ```sh
-blob connect print
+blob connect antigravity --skill
 ```
 
-Merge the printed `blob` entry into `mcpServers` in
-`~/.gemini/config/mcp_config.json`, preserving any existing servers. Keep the
-printed absolute `command`, `args` and complete `env`, including `BLOB_TOKEN`
-and `BLOB_HOME` when present. Keep this token-bearing config private.
-Restart Antigravity, then ask:
+This adds Blob to `~/.gemini/config/mcp_config.json` and installs the handoff
+skill at `~/.gemini/config/skills/blob/SKILL.md`. Existing servers are preserved;
+changed configs and skills are backed up. Restart Antigravity, then ask:
 
 > Use Blob to save "Hello from Antigravity" as antigravity.txt in the getting-started
 > namespace, then read it back.
 
 You should see the same text returned. Approve the tool calls if prompted.
-There is no `blob connect antigravity` preset yet; see Google's
-[MCP guide](https://antigravity.google/docs/mcp/) for config access in each app.
 
-Optionally copy [the Blob skill](skills/blob/SKILL.md) to one of these locations:
-
-- Global: `~/.gemini/config/skills/blob/SKILL.md`.
-- Shared across agents: `~/.agents/skills/blob/SKILL.md`.
-- Per project: `<repo>/.agents/skills/blob/SKILL.md`.
-
-The skill guides saves and handoffs when you ask to use Blob. See Google's
+For older Blob versions or manual setup, run `blob connect print` and merge its
+`blob` entry into `mcpServers` in the same config. Keep the printed absolute
+`command`, `args` and complete `env`; keep the token-bearing config private.
+Optionally copy [the skill](skills/blob/SKILL.md) to the path above, the shared
+`~/.agents/skills/blob/SKILL.md`, or `<repo>/.agents/skills/blob/SKILL.md`.
+See Google's [MCP guide](https://antigravity.google/docs/mcp/) and
 [skill discovery guide](https://antigravity.google/docs/customization-discovery/).
 For file uploads, downloads and automatic Git context across repositories, add
 the needed repository/worktree paths to `mcp.allowed_roots` in Blob's `config.toml`.

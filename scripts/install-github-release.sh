@@ -28,12 +28,12 @@ Installs a signed Blob release. In a terminal, guides locker creation and app se
   --no-modify-path     Leave shell startup files unchanged
   --help               Show this help
 
-Clients: claude-desktop, claude-code, codex, opencode, cursor.
+Clients: claude-desktop, claude-code, codex, opencode, cursor, antigravity (v0.1.2+).
 The legacy VERSION [PREFIX] form installs only and leaves shell files unchanged.
 HELP
 }
 add_client() {
-  case "$1" in claude-desktop|claude-code|codex|opencode|cursor) ;;
+  case "$1" in claude-desktop|claude-code|codex|opencode|cursor|antigravity) ;;
     *) fail "Unknown client: $1" ;; esac
   case " $clients " in *" $1 "*) ;; *) clients="$clients $1" ;; esac
 }
@@ -116,6 +116,7 @@ first_use() {
     codex) app='Codex' ;;
     opencode) app='OpenCode' ;;
     cursor) app='Cursor' ;;
+    antigravity) app='Google Antigravity' ;;
   esac
   printf '\nNext: see it work in %s\n' "$app"
   if [ "$primary_client" = claude-desktop ] && [ "$system" = Darwin ]; then
@@ -142,18 +143,26 @@ connect_apps() {
     [ -z "$clients" ] || fail 'App setup needs an interactive terminal.'
     return 0
   fi
+  blob="$prefix/bin/blob"
+  antigravity_supported=no
+  if "$blob" connect --help 2>/dev/null | grep -qw antigravity; then antigravity_supported=yes; fi
   if [ -z "$clients" ]; then
-    printf '\nConnect your apps\n  1  Claude Desktop\n  2  Claude Code\n  3  Codex\n  4  OpenCode\n  5  Cursor\n\nChoose numbers separated by spaces (Enter to finish later): ' >&3
+    printf '\nConnect your apps\n  1  Claude Desktop\n  2  Claude Code\n  3  Codex\n  4  OpenCode\n  5  Cursor\n' >&3
+    if [ "$antigravity_supported" = yes ]; then printf '  6  Google Antigravity\n' >&3; fi
+    printf '\nChoose numbers separated by spaces (Enter to finish later): ' >&3
     IFS= read -r choices <&3 || return 0
     for choice in $(printf '%s' "$choices" | tr ',' ' '); do
       case "$choice" in
         1) add_client claude-desktop ;; 2) add_client claude-code ;; 3) add_client codex ;;
-        4) add_client opencode ;; 5) add_client cursor ;; *) fail "Unknown choice: $choice. Run setup again to connect apps." ;;
+        4) add_client opencode ;; 5) add_client cursor ;;
+        6) add_client antigravity ;; *) fail "Unknown choice: $choice. Run setup again to connect apps." ;;
       esac
     done
   fi
   [ -n "$clients" ] || { say 'Installed. Run blob init when you are ready to create a locker.'; return 0; }
-  blob="$prefix/bin/blob"
+  case " $clients " in *" antigravity "*)
+    [ "$antigravity_supported" = yes ] || fail 'Google Antigravity setup requires Blob v0.1.2 or later. Choose a newer release with --version.' ;;
+  esac
   locker_home=${BLOB_HOME:-"$HOME/.blob"}
   if [ ! -e "$locker_home/config.toml" ]; then
     printf '\nCreate a new local locker? [Y/n] ' >&3
@@ -165,7 +174,7 @@ connect_apps() {
   connection_failed=no
   connected_clients=
   for client in $clients; do
-    case "$client" in claude-code|codex|opencode) set -- "$client" --skill ;; *) set -- "$client" ;; esac
+    case "$client" in claude-code|codex|opencode|antigravity) set -- "$client" --skill ;; *) set -- "$client" ;; esac
     if "$blob" connect "$@" <&3 >"$work/connection.json" 2>&3 && grep -Eq '"configured"[[:space:]]*:[[:space:]]*true' "$work/connection.json"; then
       connected_clients="$connected_clients $client"
       say "Connected $client."
