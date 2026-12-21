@@ -1,0 +1,36 @@
+{
+  "schema": "blob.demo/v1",
+  "scenario": "worktrees",
+  "title": "Compare work across branches",
+  "mode": "scripted MCP sessions; no model calls",
+  "blob_version": "blob 0.2.0",
+  "recorded_at": "2026-12-21T18:12:55.596359+00:00",
+  "runner_sha256": "10d83e447244e5a1fea4373bb7c63d51cd0f6fea22de208dce1c3f0d1a2caa92",
+  "fixture_sha256": "39394f7332fa24537735a06c80d7e30649e054d90fe4b482a09d3d8e72c48874",
+  "steps": [
+    {
+      "actor": "Starting point",
+      "title": "One app, two separate proposals",
+      "output": "main: 7 / 7 tests passed\nBaseline: 125,250 row visits\nWorktrees: candidate-a and candidate-b",
+      "caption": "The counter measures algorithmic work on a fixed dataset, not wall-clock speed."
+    },
+    {
+      "actor": "candidate-a",
+      "title": "Publish results from this worktree",
+      "output": "1 / 7 tests failed\n1,001 row visits\nReport pinned to @1; branch and HEAD recorded.",
+      "caption": "Each worker has its own task and evidence. A completed review does not mean the proposal passed."
+    },
+    {
+      "actor": "candidate-b",
+      "title": "Publish results from this worktree",
+      "output": "7 / 7 tests passed\n1,001 row visits\nReport pinned to @1; branch and HEAD recorded.",
+      "caption": "Each worker has its own task and evidence. A completed review does not mean the proposal passed."
+    },
+    {
+      "actor": "Reviewer",
+      "title": "Choose evidence, then merge with Git",
+      "output": "candidate-a rejected: duplicate handling fails\ncandidate-b merged\nIntegrated result: 7 / 7 tests passed",
+      "caption": "Both proposals reduced row visits. Correctness decided which one was accepted."
+    }
+  ]
+}

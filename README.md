@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://blob.locker/">Website</a> · <a href="https://blob.locker/docs/">Docs</a> · <a href="QUICKSTART.md">Quickstart</a> · <a href="demo/demo.md">Demo</a> · <a href="spec/MCP.md">MCP protocol</a> · <a href="spec/STORAGE.md">Storage</a></strong>
+  <strong><a href="https://blob.locker/">Website</a> · <a href="https://blob.locker/docs/">Docs</a> · <a href="QUICKSTART.md">Quickstart</a> · <a href="examples/README.md">Demos</a> · <a href="spec/MCP.md">MCP protocol</a> · <a href="spec/STORAGE.md">Storage</a></strong>
 </p>
 
 Start a task in Claude Code. Continue in Codex or any other MCP-compatible agent.
@@ -63,6 +63,14 @@ carry over to another chat or agent.
 The [quickstart](QUICKSTART.md) includes installation, source builds and a handoff
 example. Blob saves explicit task state, not conversations.
 
+## See it work
+
+Try a [failed-build handoff](examples/handoff.md),
+[compare two worktrees](examples/worktrees.md), or
+[hand over an incident](examples/incident.md).
+Each demo has a recorded walkthrough and prompts for your own agents.
+[Run all three locally](examples/README.md); no cloud credentials needed.
+
 ## Storage and tokens
 
 Local storage is the default. Remote storage is tested with AWS S3, Cloudflare R2,
@@ -95,7 +103,7 @@ state = locker.resume('review')
 | Topic | Guide |
 |---|---|
 | Prompt recipes | [Handoffs, research and parallel work](https://blob.locker/docs/#prompt-recipes) |
-| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demo](demo/demo.md) · [Agent guide](agent-guide.md) · [Agent skill](skills/blob/SKILL.md) |
+| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demos](examples/README.md) · [Agent guide](agent-guide.md) · [Agent skill](skills/blob/SKILL.md) |
 | Storage | [Providers and recovery](spec/STORAGE.md) |
 | Inspection | [Activity logs, version diffs and cleanup](spec/INSPECTION.md) |
 | Reference | [MCP](spec/MCP.md) · [Storage format](spec/FORMAT.md) · [Design](DECISIONS.md) |

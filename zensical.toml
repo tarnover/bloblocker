@@ -11,6 +11,12 @@ docs_dir = "docs"
 site_dir = "dist/docs"
 nav = [
   {"Field guide & prompts" = "/docs/"},
+  {"Try a demo" = [
+    {"Choose a demo" = "demos.md"},
+    {"Fix a failed build" = "demos/handoff.md"},
+    {"Compare worktrees" = "demos/worktrees.md"},
+    {"Hand over an incident" = "demos/incident.md"},
+  ]},
   {"Get started" = [
     {"Setup & connections" = "quickstart.md"},
     {"Pair with Symbiont" = "symbiont.md"},
@@ -31,8 +37,8 @@ nav = [
   ]},
   {"blob.locker" = "/"},
 ]
-extra_css = ["stylesheets/blob.css"]
-extra_javascript = ["javascripts/blob.js"]
+extra_css = ["stylesheets/blob.css", "stylesheets/demos.css"]
+extra_javascript = ["javascripts/blob.js", "javascripts/demos.js"]
 
 [project.theme]
 language = "en"

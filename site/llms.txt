@@ -25,6 +25,13 @@ setup, tool policy and SchemaPin verification.
 - [Google Antigravity setup](https://blob.locker/docs/quickstart/#google-antigravity): Native connection, handoff skill and manual setup.
 - [Blob skill](https://blob.locker/skills/blob/SKILL.md): Installable agent instructions for saving, checkpointing and resuming work.
 
+## Runnable demos
+
+- [Choose a demo](https://blob.locker/docs/demos/): Offline fixtures and scripted MCP checks for Blob v0.2.0+, with live-agent prompts.
+- [Failed-build handoff](https://blob.locker/docs/demos/handoff/): Resume pinned findings in a fresh session and verify a fix.
+- [Worktree comparison](https://blob.locker/docs/demos/worktrees/): Collect branch-specific evidence, choose a passing proposal, then merge with Git.
+- [Incident handover](https://blob.locker/docs/demos/incident/): Continue from saved checks and inspect the versioned resolution.
+
 ## Reference
 
 - [MCP tools](https://blob.locker/docs/mcp/): The five tools and their input/output contracts. Blob runs locally over stdio; this website is not an MCP endpoint.

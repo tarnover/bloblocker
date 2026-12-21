@@ -1,15 +1,21 @@
 """Build hosted references from the repository's existing Markdown sources."""
 import json
 import os
+import posixpath
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 from urllib.parse import urlsplit
+from demo_pages import render_demos
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = {
+    'examples/README.md': ('demos', 'Demos', 'Try three reproducible Blob demos: hand off a failed build, compare Git worktrees, or carry an incident investigation into a fresh agent session.'),
+    'examples/handoff.md': ('demos/handoff', 'Fix a failed build', 'Watch a fresh session finish a bug fix using pinned Blob findings, then try the same handoff with your own coding agents.'),
+    'examples/worktrees.md': ('demos/worktrees', 'Compare work across branches', 'Use Blob to collect test evidence from two Git worktrees, choose a passing proposal, and verify the merged result.'),
+    'examples/incident.md': ('demos/incident', 'Hand over an incident', 'Continue an offline incident investigation from a Blob checkpoint, avoid repeating checks, and inspect the saved resolution.'),
     'agent-guide.md': ('agents', 'Agent guide', 'Connect AI agents to Blob, use its five MCP tools, and hand off versioned files and task checkpoints safely.'),
     'QUICKSTART.md': ('quickstart', 'Setup & connections', 'Install Blob, connect your apps, and carry a first note or task handoff into another session.'),
     'spec/SYMBIONT.md': ('symbiont', 'Pair with Symbiont', 'Share encrypted task state through Symbiont policies, scoped Blob tokens, pinned handoffs and correlated run journals.'),
@@ -46,7 +52,8 @@ def markdown_links(text, source, repository, base_path):
             raise ValueError(f'{source}: missing documentation target {destination}')
         relative = target.relative_to(ROOT).as_posix()
         if relative in PAGES:
-            destination = PAGES[relative][0] + '.md'
+            destination = posixpath.relpath(PAGES[relative][0] + '.md',
+                                           posixpath.dirname(PAGES[source][0]) or '.')
         else:
             destination = repository + '/blob/main/' + relative
         if parsed.fragment:
@@ -65,6 +72,8 @@ def build_docs(output, repository, site_url, base_path, social_size):
         shutil.copytree(ROOT / 'docs-theme', stage / 'docs-theme')
         for folder in ('stylesheets', 'javascripts'):
             shutil.copytree(ROOT / 'docs-theme' / folder, docs / folder)
+        shutil.copy2(ROOT / 'site/demos.css', docs / 'stylesheets/demos.css')
+        shutil.copy2(ROOT / 'site/demos.js', docs / 'javascripts/demos.js')
         shutil.copytree(ROOT / 'site/fonts', docs / 'fonts')
         (docs / 'assets').mkdir()
         for name, original in [('blob-icon.png', 'icon-180.png'), ('blob-favicon.png', 'icon-32.png')]:
@@ -73,9 +82,12 @@ def build_docs(output, repository, site_url, base_path, social_size):
             content = (ROOT / source).read_text()
             content = re.sub(r'\A---\n.*?\n---\n', '', content, count=1, flags=re.S)
             content = markdown_links(content, source, repository, base_path)
+            content = render_demos(content, base_path)
             metadata = {'title': title, 'description': description, 'source_path': source}
             frontmatter = '\n'.join(f'{key}: {json.dumps(value)}' for key, value in metadata.items())
-            (docs / f'{slug}.md').write_text('---\n' + frontmatter + '\n---\n\n' + content)
+            target = docs / f'{slug}.md'
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('---\n' + frontmatter + '\n---\n\n' + content)
         config = (ROOT / 'zensical.toml').read_text()
         replacements = {
             'site_url': site_url + '/docs/',

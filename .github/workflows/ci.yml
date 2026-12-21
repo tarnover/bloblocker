@@ -49,6 +49,8 @@ jobs:
           python3 demo/worktrees.py
           python3 demo/inspection.py
           python3 demo/symbiont.py
+          python3 examples/test_demos.py
+          python3 examples/demos.py run all
         env:
           BLOB_BINARY: ${{ github.workspace }}/target/debug/blob
       - name: Smoke-test the portable benchmark
@@ -100,6 +102,8 @@ jobs:
       - run: python demo/worktrees.py
       - run: python demo/inspection.py
       - run: python demo/symbiont.py
+      - run: python examples/test_demos.py
+      - run: python examples/demos.py run all
       - name: Build the Windows MSI
         run: python scripts/package-msi.py --binary target/debug/blob.exe
       - name: Test MSI install, setup, upgrade, repair and uninstall
