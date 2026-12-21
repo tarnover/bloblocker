@@ -50,6 +50,8 @@ and [verification record](../spec/VERIFICATION.md). The handoff video in
 `site/demos/media/` uses real Claude Code and Codex sessions. Its run details record
 client versions and capture edits; the full capture and transcript accompany the
 48-second cut. Only public output from a disposable sample app is included.
+The videos use “Hackers” by Karl Casey @ White Bat Audio; keep the on-screen and
+player credits. See [music usage terms](demos/media/CREDITS.txt).
 
 The separate replays use scripted MCP sessions, with no model calls.
 Regenerate them after changing the demo runner:

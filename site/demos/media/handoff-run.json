@@ -65,5 +65,18 @@
   "transcript": "handoff-transcript.txt",
   "terminal_recording": "handoff.cast",
   "public_events": "handoff-events.json",
-  "full_video_seconds": 105.08
+  "full_video_seconds": 105.08,
+  "music": {
+    "title": "Hackers",
+    "artist": "Karl Casey @ White Bat Audio",
+    "credit": "Music by Karl Casey @ White Bat Audio",
+    "source": "https://karlcasey.bandcamp.com/track/hackers",
+    "license": "https://whitebataudio.com/pages/license-agreement",
+    "credits": "CREDITS.txt",
+    "source_start_seconds": 0,
+    "mix_target_lufs": -22,
+    "player_default_volume": 0.35,
+    "fade_in_seconds": 1.2,
+    "fade_out_seconds": 2.5
+  }
 }

@@ -1,4 +1,7 @@
 Claude Code → Codex · Blob 0.2.0
+Video soundtrack: Music by Karl Casey @ White Bat Audio - "Hackers"
+https://www.youtube.com/whitebataudio
+
 Actual non-interactive Claude Code and Codex sessions on a synthetic app. Public messages and tool results rendered in a terminal; long output excerpted and paths shortened. Sessions joined; an intervening CLI setup error and pause are omitted. The short video uses edited excerpts.
 
 [000.18s] BLOB.LOCKER  /  A REAL CROSS-AGENT HANDOFF

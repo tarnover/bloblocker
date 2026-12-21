@@ -146,4 +146,5 @@ for trust boundaries and private reporting.
 ## License
 
 Copyright 2026 Tarnover, LLC. [Apache-2.0](LICENSE). See [NOTICE](NOTICE).
-Bundled fonts and provider logos retain their own licenses and trademarks.
+Bundled fonts, provider logos and demo music retain their own terms;
+see [asset credits](site/README.md#content-and-assets).
