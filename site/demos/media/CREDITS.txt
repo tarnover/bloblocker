@@ -1,0 +1,15 @@
+Music by Karl Casey @ White Bat Audio — “Hackers”
+https://www.youtube.com/whitebataudio
+https://karlcasey.bandcamp.com/track/hackers
+
+Used under White Bat Audio's Free Music License, checked December 21, 2026:
+https://whitebataudio.com/pages/license-agreement
+https://whitebataudio.com/pages/faq
+
+The soundtrack remains copyrighted by its owner and is excluded from this
+repository's Apache-2.0 license. Retain attribution when sharing either video.
+For YouTube uploads, include the credit in the video description. Do not enable
+Content ID for the music or distribute it separately from the video.
+
+Editing: excerpts from the original track, normalized to -22 LUFS with fades.
+The site player starts at 35% volume; viewers can adjust it.

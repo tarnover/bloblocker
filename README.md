@@ -67,6 +67,8 @@ connection. The [quickstart](QUICKSTART.md) covers setup and source builds.
 
 ## See it work
 
+[Watch the 48-second Claude Code → Codex handoff](https://blob.locker/#handoff).
+
 Try a [failed-build handoff](examples/handoff.md),
 [compare two worktrees](examples/worktrees.md), or
 [hand over an incident](examples/incident.md).
@@ -144,4 +146,5 @@ for trust boundaries and private reporting.
 ## License
 
 Copyright 2026 Tarnover, LLC. [Apache-2.0](LICENSE). See [NOTICE](NOTICE).
-Bundled fonts and provider logos retain their own licenses and trademarks.
+Bundled fonts, provider logos and demo music retain their own terms;
+see [asset credits](site/README.md#content-and-assets).

@@ -46,7 +46,14 @@ certificate. See [GitHub's domain setup](https://docs.github.com/en/pages/config
 ## Content and assets
 
 Keep claims aligned with the [quickstart](../QUICKSTART.md), [storage support](../spec/STORAGE.md)
-and [verification record](../spec/VERIFICATION.md). The replays use recorded outputs from scripted MCP sessions, with no model calls.
+and [verification record](../spec/VERIFICATION.md). The handoff video in
+`site/demos/media/` uses real Claude Code and Codex sessions. Its run details record
+client versions and capture edits; the full capture and transcript accompany the
+48-second cut. Only public output from a disposable sample app is included.
+The videos use “Hackers” by Karl Casey @ White Bat Audio; keep the on-screen and
+player credits. See [music usage terms](demos/media/CREDITS.txt).
+
+The separate replays use scripted MCP sessions, with no model calls.
 Regenerate them after changing the demo runner:
 
 ```sh
@@ -56,13 +63,9 @@ python3 examples/demos.py run all --record site/demos/records
 The site build rejects stale records. Players have manual controls and expose
 all steps without JavaScript. Live-agent prompts live in `examples/`.
 
-For a real-agent video, use the [handoff exercise](../examples/handoff.md).
-Record actual Claude Code and Codex terminals: the first agent saves its finding
-and a checked alternative explanation; close it, then record a fresh agent
-retrieving that evidence and passing the tests.
-Keep credentials and recovery phrases out of the recording. Label accelerated
-segments and link the full recording alongside any short cut. Until captured,
-keep the current replay labeled as scripted; it does not demonstrate model behavior.
+To record a new video, follow the [handoff exercise](../examples/handoff.md).
+Keep credentials and recovery phrases out, label edits, and retain the full
+capture alongside the short cut.
 
 Provider marks come from [AWS](https://aws.amazon.com/s3/),
 [Cloudflare](https://www.cloudflare.com/press/press-kit/),

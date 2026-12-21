@@ -1,5 +1,9 @@
 /* Progressive enhancement: the complete recording is readable without JavaScript. */
 (() => {
+  document.querySelectorAll('video[data-default-volume]').forEach(video => {
+    // Set once; leave later volume changes to the viewer. The audio is also mixed quietly.
+    video.volume = Number(video.dataset.defaultVolume);
+  });
   document.querySelectorAll('[data-replay]').forEach(replay => {
     const steps = [...replay.querySelectorAll('.replay-step')];
     const controls = replay.querySelector('.replay-controls');
