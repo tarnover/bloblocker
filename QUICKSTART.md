@@ -122,6 +122,40 @@ required with `--config-file`. OpenCode honors `OPENCODE_CONFIG` and detects
 V1/V2 layouts; `--opencode-format v1` or `v2` overrides detection. Other MCP
 clients can use `blob connect print` and [the skill](skills/blob/SKILL.md).
 
+### Google Antigravity
+
+Google Antigravity works with Blob through stdio MCP. After installing Blob and
+initializing your locker with `blob init`, generate the connection settings:
+
+```sh
+blob connect print
+```
+
+Merge the printed `blob` entry into `mcpServers` in
+`~/.gemini/config/mcp_config.json`, preserving any existing servers. Keep the
+printed absolute `command`, `args` and complete `env`, including `BLOB_TOKEN`
+and `BLOB_HOME` when present. Keep this token-bearing config private.
+Restart Antigravity, then ask:
+
+> Use Blob to save "Hello from Antigravity" as antigravity.txt in the getting-started
+> namespace, then read it back.
+
+You should see the same text returned. Approve the tool calls if prompted.
+There is no `blob connect antigravity` preset yet; see Google's
+[MCP guide](https://antigravity.google/docs/mcp/) for config access in each app.
+
+Optionally copy [the Blob skill](skills/blob/SKILL.md) to one of these locations:
+
+- Global: `~/.gemini/config/skills/blob/SKILL.md`.
+- Shared across agents: `~/.agents/skills/blob/SKILL.md`.
+- Per project: `<repo>/.agents/skills/blob/SKILL.md`.
+
+The skill guides saves and handoffs when you ask to use Blob. See Google's
+[skill discovery guide](https://antigravity.google/docs/customization-discovery/).
+For file uploads, downloads and automatic Git context across repositories, add
+the needed repository/worktree paths to `mcp.allowed_roots` in Blob's `config.toml`.
+The MCP server's working directory is already allowed.
+
 ### Symbiont
 
 Symbiont supports Blob through stdio MCP with SchemaPin verification in
