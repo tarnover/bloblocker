@@ -82,6 +82,7 @@ case "$1" in
   connect)
     if [ "$2" = --help ]; then
       if [ "${BLOB_TEST_OLD_RELEASE:-}" != yes ]; then printf 'Clients: antigravity\\n'; fi
+      if [ "${BLOB_TEST_OLD_RELEASE:-}" != yes ] && [ "${BLOB_TEST_PRE_PI:-}" != yes ]; then printf 'Clients: pi\\n'; fi
       exit 0
     fi
     if [ "${BLOB_TEST_CONNECT_FAIL:-}" = "$2" ]; then
@@ -220,18 +221,18 @@ esac
     def test_guided_pipe_connects_selected_apps_and_keeps_word_check(self):
         self.guided_binary()
         status, output = self.terminal([
-            ('Choose numbers', '1,2,3,4,5,6'),
+            ('Choose numbers', '1,2,3,4,5,6,7'),
             ('Create a new local locker?', ''),
             ('Recovery word check:', 'fixture-word'),
         ])
         self.assertEqual(status, 0, output)
         calls = (self.root / 'calls').read_text().splitlines()
         self.assertIn('init', calls)
-        for client in ('claude-code', 'codex', 'opencode', 'antigravity'):
+        for client in ('claude-code', 'codex', 'opencode', 'antigravity', 'cursor', 'pi'):
             self.assertIn(f'connect {client} --skill', calls)
         self.assertIn('connect claude-desktop', calls)
-        self.assertIn('connect cursor', calls)
         self.assertIn('6  Google Antigravity', output)
+        self.assertIn('7  Pi', output)
         self.assertIn('Locker check passed', output)
         self.assertIn('Next: see it work in Claude Desktop', output)
         note = re.search(r'name "(hello-[A-Za-z0-9]+\.txt)"', output).group(1)
@@ -300,7 +301,7 @@ esac
         previous = {}
         for client, title in [('claude-code', 'Claude Code'), ('codex', 'Codex'),
                               ('opencode', 'OpenCode'), ('cursor', 'Cursor'),
-                              ('antigravity', 'Google Antigravity')]:
+                              ('antigravity', 'Google Antigravity'), ('pi', 'Pi')]:
             status, output = self.terminal([], '--client', client)
             self.assertEqual(status, 0, output)
             self.assertIn(f'Next: see it work in {title}', output)
@@ -309,6 +310,24 @@ esac
             current = {p.name: p.read_bytes() for p in notes.iterdir()}
             self.assertEqual(len(current), len(previous) + 1)
             previous = current
+
+    def test_pre_pi_release_keeps_cursor_working_and_refuses_pi_before_init(self):
+        self.guided_binary()
+        self.env['BLOB_TEST_PRE_PI'] = 'yes'
+        status, output = self.terminal([('Choose numbers', '')])
+        self.assertEqual(status, 0, output)
+        self.assertNotIn('7  Pi', output)
+        status, output = self.terminal([], '--client', 'pi')
+        self.assertNotEqual(status, 0)
+        self.assertIn('no Pi connector', output)
+        self.assertNotIn('init', (self.root / 'calls').read_text().splitlines())
+        status, output = self.terminal([
+            ('Create a new local locker?', ''), ('Recovery word check:', 'fixture-word'),
+        ], '--client', 'cursor')
+        self.assertEqual(status, 0, output)
+        calls = (self.root / 'calls').read_text().splitlines()
+        self.assertIn('connect cursor', calls)
+        self.assertNotIn('connect cursor --skill', calls)
 
     def test_older_release_does_not_offer_unsupported_antigravity(self):
         self.guided_binary()

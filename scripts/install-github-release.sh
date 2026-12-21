@@ -28,12 +28,13 @@ Installs a signed Blob release. In a terminal, guides locker creation and app se
   --no-modify-path     Leave shell startup files unchanged
   --help               Show this help
 
-Clients: claude-desktop, claude-code, codex, opencode, cursor, antigravity (v0.1.2+).
+Clients: claude-desktop, claude-code, codex, opencode, cursor, antigravity (v0.1.2+),
+pi (requires a release with the Pi connector).
 The legacy VERSION [PREFIX] form installs only and leaves shell files unchanged.
 HELP
 }
 add_client() {
-  case "$1" in claude-desktop|claude-code|codex|opencode|cursor|antigravity) ;;
+  case "$1" in claude-desktop|claude-code|codex|opencode|cursor|antigravity|pi) ;;
     *) fail "Unknown client: $1" ;; esac
   case " $clients " in *" $1 "*) ;; *) clients="$clients $1" ;; esac
 }
@@ -116,6 +117,7 @@ first_use() {
     codex) app='Codex' ;;
     opencode) app='OpenCode' ;;
     cursor) app='Cursor' ;;
+    pi) app='Pi' ;;
     antigravity) app='Google Antigravity' ;;
   esac
   printf '\nNext: see it work in %s\n' "$app"
@@ -145,23 +147,31 @@ connect_apps() {
   fi
   blob="$prefix/bin/blob"
   antigravity_supported=no
-  if "$blob" connect --help 2>/dev/null | grep -qw antigravity; then antigravity_supported=yes; fi
+  pi_supported=no
+  connect_help=$("$blob" connect --help 2>/dev/null) || connect_help=
+  if printf '%s\n' "$connect_help" | grep -qw antigravity; then antigravity_supported=yes; fi
+  if printf '%s\n' "$connect_help" | grep -qw pi; then pi_supported=yes; fi
   if [ -z "$clients" ]; then
     printf '\nConnect your apps\n  1  Claude Desktop\n  2  Claude Code\n  3  Codex\n  4  OpenCode\n  5  Cursor\n' >&3
     if [ "$antigravity_supported" = yes ]; then printf '  6  Google Antigravity\n' >&3; fi
+    if [ "$pi_supported" = yes ]; then printf '  7  Pi\n' >&3; fi
     printf '\nChoose numbers separated by spaces (Enter to finish later): ' >&3
     IFS= read -r choices <&3 || return 0
     for choice in $(printf '%s' "$choices" | tr ',' ' '); do
       case "$choice" in
         1) add_client claude-desktop ;; 2) add_client claude-code ;; 3) add_client codex ;;
         4) add_client opencode ;; 5) add_client cursor ;;
-        6) add_client antigravity ;; *) fail "Unknown choice: $choice. Run setup again to connect apps." ;;
+        6) add_client antigravity ;; 7) add_client pi ;;
+        *) fail "Unknown choice: $choice. Run setup again to connect apps." ;;
       esac
     done
   fi
   [ -n "$clients" ] || { say 'Installed. Run blob init when you are ready to create a locker.'; return 0; }
   case " $clients " in *" antigravity "*)
     [ "$antigravity_supported" = yes ] || fail 'Google Antigravity setup requires Blob v0.1.2 or later. Choose a newer release with --version.' ;;
+  esac
+  case " $clients " in *" pi "*)
+    [ "$pi_supported" = yes ] || fail 'This Blob release has no Pi connector. Use blob connect print for manual MCP setup, or choose a release with Pi support using --version.' ;;
   esac
   locker_home=${BLOB_HOME:-"$HOME/.blob"}
   if [ ! -e "$locker_home/config.toml" ]; then
@@ -174,7 +184,14 @@ connect_apps() {
   connection_failed=no
   connected_clients=
   for client in $clients; do
-    case "$client" in claude-code|codex|opencode|antigravity) set -- "$client" --skill ;; *) set -- "$client" ;; esac
+    case "$client" in
+      claude-code|codex|opencode|antigravity|pi) set -- "$client" --skill ;;
+      cursor)
+        # Cursor skill installation was added with the Pi connector.
+        set -- "$client"
+        if [ "$pi_supported" = yes ]; then set -- "$@" --skill; fi ;;
+      *) set -- "$client" ;;
+    esac
     if "$blob" connect "$@" <&3 >"$work/connection.json" 2>&3 && grep -Eq '"configured"[[:space:]]*:[[:space:]]*true' "$work/connection.json"; then
       connected_clients="$connected_clients $client"
       say "Connected $client."

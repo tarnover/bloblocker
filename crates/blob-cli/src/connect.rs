@@ -1,6 +1,22 @@
 use blob_ipc::{Error, Result};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+
+pub(crate) fn pi_config_dir() -> Result<PathBuf> {
+    let home = directories::BaseDirs::new()
+        .ok_or_else(Error::internal)?
+        .home_dir()
+        .to_owned();
+    let path = std::env::var_os("PI_CODING_AGENT_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(".pi/agent"));
+    Ok(match path.strip_prefix("~") {
+        Ok(relative) => home.join(relative),
+        Err(_) => path,
+    })
+}
+
 pub(crate) fn backup(p: &Path) -> Result<Option<PathBuf>> {
     if !p.exists() {
         return Ok(None);
@@ -33,6 +49,7 @@ pub async fn connect(
         "codex",
         "opencode",
         "cursor",
+        "pi",
         "antigravity",
         "claude-desktop",
         "print",
@@ -41,7 +58,7 @@ pub async fn connect(
     .contains(&client)
     {
         return Err(Error::invalid(
-            "Unknown client; use claude-code, codex, opencode, cursor, antigravity, claude-desktop, symbiont or print",
+            "Unknown client; use claude-code, codex, opencode, cursor, pi, antigravity, claude-desktop, symbiont or print",
         ));
     }
     if opencode_format.is_some() && client != "opencode" {
@@ -150,7 +167,11 @@ pub async fn connect(
     if let Some(config) = opencode {
         return config.write(&executable, env);
     }
-    let server = json!({"command":executable,"args":["mcp"],"env":env});
+    let mut server = json!({"command":executable,"args":["mcp"],"env":env});
+    if client == "pi" {
+        // Expose the five handoff tools directly instead of requiring codemode.
+        server["exposure"] = json!("direct");
+    }
     if client == "print" {
         return Ok(json!({"mcpServers":{"blob":server}}));
     }
@@ -171,6 +192,7 @@ pub async fn connect(
                 .unwrap_or_else(|| user_home.join(".codex"))
                 .join("config.toml"),
             "cursor" => user_home.join(".cursor/mcp.json"),
+            "pi" => pi_config_dir()?.join("mcp.json"),
             "antigravity" => user_home.join(".gemini/config/mcp_config.json"),
             "claude-desktop" => {
                 if cfg!(windows) {

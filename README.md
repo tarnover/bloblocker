@@ -51,6 +51,8 @@ Choose your apps, save the recovery phrase, then restart the apps. Setup install
 the signed release, configures your terminal path and connects your clients.
 Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor, plus
 [Google Antigravity](QUICKSTART.md#google-antigravity).
+[Pi also works through MCP](QUICKSTART.md#cursor-and-pi); native Pi setup and
+Cursor skill installation are available in source builds for the next release.
 Blob v0.2.0 adds `blob connect symbiont` for scoped project connections.
 [Pair with Symbiont](spec/SYMBIONT.md) for tool policy and protected run journals;
 its broker currently requires a source build on Linux or macOS.

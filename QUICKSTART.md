@@ -137,6 +137,33 @@ required with `--config-file`. OpenCode honors `OPENCODE_CONFIG` and detects
 V1/V2 layouts; `--opencode-format v1` or `v2` overrides detection. Other MCP
 clients can use `blob connect print` and [the skill](skills/blob/SKILL.md).
 
+### Cursor and Pi
+
+[Cursor](https://cursor.com/docs/context/mcp) uses `blob connect cursor` with
+Blob v0.2.0. Restart Cursor, enable Blob in its MCP settings, then ask it to save
+a note or resume a task.
+
+[Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md)
+has built-in MCP in v0.99.0 and later. With Blob v0.2.0, run `blob connect print`
+and merge its `mcpServers.blob` entry into `~/.pi/agent/mcp.json`, keeping the token
+private. Add `"exposure": "direct"` to the Blob entry. Run `pi mcp list` to check
+the connection; use `/reload` in an existing Pi session.
+
+**Next release / source builds:** both clients can also install the handoff skill:
+
+```sh
+blob connect cursor --skill
+blob connect pi --skill
+```
+
+Cursor uses `~/.cursor/mcp.json` and `~/.cursor/skills/blob/SKILL.md`.
+Pi uses `~/.pi/agent/mcp.json` and `~/.pi/agent/skills/blob/SKILL.md`, or the
+directory selected by `PI_CODING_AGENT_DIR`.
+
+Try saving a checkpoint in Cursor, then ask Pi to resume the same task ID.
+Both clients must connect to the same locker. For file uploads across projects,
+add repository paths to `mcp.allowed_roots` in Blob's `config.toml`.
+
 ### Google Antigravity
 
 Google Antigravity works with Blob through stdio MCP. With Blob v0.1.2 or later,
