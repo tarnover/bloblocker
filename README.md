@@ -47,12 +47,14 @@ On Linux or macOS, paste this into your terminal:
 curl -fsSL https://blob.locker/install.sh | sh
 ```
 
-Choose your apps, save the recovery phrase, then restart the apps. Setup installs
+Choose your apps and whether to add the handoff skill, save the recovery phrase,
+then restart the apps. Setup installs
 the signed release, configures your terminal path and connects your clients.
-Setup connects Claude Desktop, Claude Code, Codex, OpenCode and Cursor, plus
-[Google Antigravity](QUICKSTART.md#google-antigravity).
-[Pi also works through MCP](QUICKSTART.md#cursor-and-pi); native Pi setup and
-Cursor skill installation are available in source builds for the next release.
+Setup connects Claude Desktop, Claude Code, Codex, OpenCode, Cursor,
+[Pi](QUICKSTART.md#cursor-and-pi) and [Google Antigravity](QUICKSTART.md#google-antigravity).
+Coding agents support the optional handoff skill. See [installer options](QUICKSTART.md#install-options)
+for `--client`, `--skill` and `--no-skill`. Native Pi setup and Cursor skill
+installation require Blob v0.2.1 or later.
 Blob v0.2.0 adds `blob connect symbiont` for scoped project connections.
 [Pair with Symbiont](spec/SYMBIONT.md) for tool policy and protected run journals;
 its broker currently requires a source build on Linux or macOS.

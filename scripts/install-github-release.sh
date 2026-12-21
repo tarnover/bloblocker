@@ -24,12 +24,16 @@ Installs a signed Blob release. In a terminal, guides locker creation and app se
   --version VERSION    Release to install (default: v0.2.0)
   --prefix PATH        Install under PATH/bin (default: ~/.local)
   --client CLIENT      Connect an app; repeat for multiple apps
+  --skill              Install handoff skills for supported selected apps
+  --no-skill           Connect apps without installing or updating skills
   --no-setup           Install only; do not create a locker or connect apps
   --no-modify-path     Leave shell startup files unchanged
   --help               Show this help
 
 Clients: claude-desktop, claude-code, codex, opencode, cursor, antigravity (v0.1.2+),
 pi (requires a release with the Pi connector).
+Setup asks whether to install handoff skills unless --skill or --no-skill is given.
+To add a skill later, use blob connect CLIENT --skill for a supported client.
 The legacy VERSION [PREFIX] form installs only and leaves shell files unchanged.
 HELP
 }
@@ -135,6 +139,13 @@ first_use() {
   say "Trouble? Fully restart the app, then run: $diagnostic"
   say 'Walkthrough: https://blob.locker/#first-use'
 }
+supports_skill() {
+  case "$1" in
+    claude-code|codex|opencode|antigravity|pi) return 0 ;;
+    cursor) [ "$pi_supported" = yes ] ;;
+    *) return 1 ;;
+  esac
+}
 connect_apps() {
   [ "$setup" != no ] || return 0
   if ( : </dev/tty ) 2>/dev/null; then
@@ -142,7 +153,7 @@ connect_apps() {
   else
     say "To finish setup in a terminal, run: $(quote_shell "$prefix/bin/blob") init"
     say 'Then run blob connect with the client you use.'
-    [ -z "$clients" ] || fail 'App setup needs an interactive terminal.'
+    { [ -z "$clients" ] && [ "$skill_mode" = ask ]; } || fail 'App setup needs an interactive terminal.'
     return 0
   fi
   blob="$prefix/bin/blob"
@@ -173,6 +184,21 @@ connect_apps() {
   case " $clients " in *" pi "*)
     [ "$pi_supported" = yes ] || fail 'This Blob release has no Pi connector. Use blob connect print for manual MCP setup, or choose a release with Pi support using --version.' ;;
   esac
+  skill_supported=no
+  for client in $clients; do
+    if supports_skill "$client"; then skill_supported=yes; fi
+  done
+  if [ "$skill_supported" = yes ] && [ "$skill_mode" = ask ]; then
+    printf '\nInstall the Blob handoff skill for coding agents? [Y/n] ' >&3
+    IFS= read -r answer <&3 || return 0
+    case "$answer" in
+      ''|y|Y|yes|Yes) skill_mode=yes ;;
+      n|N|no|No) skill_mode=no ;;
+      *) fail 'Expected yes or no. Run setup again to connect apps.' ;;
+    esac
+  elif [ "$skill_supported" = no ] && [ "$skill_mode" = yes ]; then
+    fail 'No selected app supports skill installation in this release. Use --no-skill to connect it without a skill.'
+  fi
   locker_home=${BLOB_HOME:-"$HOME/.blob"}
   if [ ! -e "$locker_home/config.toml" ]; then
     printf '\nCreate a new local locker? [Y/n] ' >&3
@@ -184,14 +210,8 @@ connect_apps() {
   connection_failed=no
   connected_clients=
   for client in $clients; do
-    case "$client" in
-      claude-code|codex|opencode|antigravity|pi) set -- "$client" --skill ;;
-      cursor)
-        # Cursor skill installation was added with the Pi connector.
-        set -- "$client"
-        if [ "$pi_supported" = yes ]; then set -- "$@" --skill; fi ;;
-      *) set -- "$client" ;;
-    esac
+    set -- "$client"
+    if [ "$skill_mode" = yes ] && supports_skill "$client"; then set -- "$@" --skill; fi
     if "$blob" connect "$@" <&3 >"$work/connection.json" 2>&3 && grep -Eq '"configured"[[:space:]]*:[[:space:]]*true' "$work/connection.json"; then
       connected_clients="$connected_clients $client"
       say "Connected $client."
@@ -208,6 +228,7 @@ main() {
   prefix=${HOME:?Cannot locate your home directory}/.local
   clients=
   setup=auto
+  skill_mode=ask
   modify_path=yes
   legacy=no
   while [ "$#" -gt 0 ]; do
@@ -218,6 +239,12 @@ main() {
         option=$1; shift
         case "$option" in --version) version=$1 ;; --prefix) prefix=$1 ;; --client) add_client "$1" ;; esac ;;
       --no-setup) setup=no ;;
+      --skill)
+        [ "$skill_mode" != no ] || fail '--skill cannot be combined with --no-skill.'
+        skill_mode=yes ;;
+      --no-skill)
+        [ "$skill_mode" != yes ] || fail '--skill cannot be combined with --no-skill.'
+        skill_mode=no ;;
       --no-modify-path) modify_path=no ;;
       -*) fail "Unknown option: $1" ;;
       *) [ "$legacy" = no ] || fail 'Unexpected argument.'
@@ -227,6 +254,7 @@ main() {
     shift
   done
   [ "$setup" != no ] || [ -z "$clients" ] || fail '--client cannot be combined with --no-setup or legacy arguments.'
+  [ "$setup" != no ] || [ "$skill_mode" = ask ] || fail 'Skill options cannot be combined with --no-setup or legacy arguments.'
   case "$version" in v*) ;; *) version="v$version" ;; esac
   case "$version" in *[!A-Za-z0-9.-]*) fail 'Expected a semantic version tag.' ;; esac
   printf '%s\n' "$version" | LC_ALL=C grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$' || fail 'Expected a semantic version tag.'

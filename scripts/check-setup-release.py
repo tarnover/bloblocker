@@ -19,6 +19,8 @@ version_output = subprocess.check_output([binary, '--version'], text=True, timeo
 version = re.search(r'\b(\d+)\.(\d+)\.(\d+)\b', version_output)
 assert version, 'Cannot determine installed Blob version'
 has_antigravity = tuple(map(int, version.groups())) >= (0, 1, 2)
+connect_help = subprocess.check_output([binary, 'connect', '--help'], text=True, timeout=10)
+has_pi = bool(re.search(r'\bpi\b', connect_help))
 # Keep Unix socket paths short on macOS. This locker contains only disposable data.
 with tempfile.TemporaryDirectory(prefix='blob-setup-', dir='/tmp') as folder:
     root = Path(folder)
@@ -50,12 +52,14 @@ with tempfile.TemporaryDirectory(prefix='blob-setup-', dir='/tmp') as folder:
         clients = [(client, None) for client in ('claude-desktop', 'claude-code', 'codex', 'opencode', 'cursor')]
         if has_antigravity:
             clients.append(('antigravity', None))
+        if has_pi:
+            clients.append(('pi', None))
         for client, layout in clients + [('opencode', 'v1'), ('opencode', 'v2')]:
             label = client + (f' {layout}' if layout else '')
             config = root / label / ('config.toml' if client == 'codex' else 'config.json')
             skills = root / label / 'skills'
             args = ['connect', client, '--config-file', str(config)]
-            if client in ('claude-code', 'codex', 'opencode', 'antigravity'):
+            if client in ('claude-code', 'codex', 'opencode', 'antigravity') or (has_pi and client in ('cursor', 'pi')):
                 args += ['--skill', '--skill-dir', str(skills)]
             if layout:
                 args += ['--opencode-format', layout]

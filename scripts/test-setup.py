@@ -110,9 +110,11 @@ esac
         # Real controlling terminal; the script itself arrives over a pipe.
         pid, fd = os.forkpty()
         if pid == 0:
-            os.execve('/bin/sh', ['sh', '-c', 'cat "$1" | sh -s -- --prefix "$2" --no-modify-path "$3" "$4"',
+            os.execve('/bin/sh', ['sh', '-c',
+                                 'setup_script=$1; setup_prefix=$2; shift 2; '
+                                 'cat "$setup_script" | sh -s -- --prefix "$setup_prefix" --no-modify-path "$@"',
                                  'setup-test', str(self.installer), str(self.fixture.prefix),
-                                 args[0] if args else '--version', args[1] if args else signed.TAG], self.env)
+                                 *(args or ('--version', signed.TAG))], self.env)
         output = b''
         pending = list(exchanges)
         deadline = time.monotonic() + 20
@@ -165,7 +167,9 @@ esac
     def test_invalid_arguments_never_download(self):
         for args in [('--version', 'v0.1.0\nother'), ('--prefix', 'bad\rpath'),
                      ('--prefix', 'bad\npath'), ('--client', 'unknown'),
-                     ('--client', 'cursor', '--no-setup')]:
+                     ('--client', 'cursor', '--no-setup'), ('--skill', '--no-skill'),
+                     ('--no-skill', '--skill'), ('--skill', '--no-setup'),
+                     ('--no-setup', '--no-skill'), ('--skill', signed.TAG)]:
             with self.subTest(args=args):
                 result = self.run_setup(*args)
                 self.assertNotEqual(result.returncode, 0)
@@ -222,6 +226,7 @@ esac
         self.guided_binary()
         status, output = self.terminal([
             ('Choose numbers', '1,2,3,4,5,6,7'),
+            ('Install the Blob handoff skill', ''),
             ('Create a new local locker?', ''),
             ('Recovery word check:', 'fixture-word'),
         ])
@@ -250,6 +255,49 @@ esac
         self.assertEqual(status, 0, output)
         self.assertNotIn('init', (self.root / 'calls').read_text().splitlines())
         self.assertEqual(config.read_text(), 'existing locker\n')
+        self.assertNotIn('Install the Blob handoff skill', output)
+
+    def test_skill_choice_connects_without_modifying_skills_when_declined(self):
+        self.guided_binary()
+        config = self.root / 'locker/config.toml'
+        config.parent.mkdir()
+        config.write_text('existing locker\n')
+        status, output = self.terminal([
+            ('Choose numbers', '2 3 5 7'), ('Install the Blob handoff skill', 'n'),
+        ])
+        self.assertEqual(status, 0, output)
+        calls = (self.root / 'calls').read_text().splitlines()
+        for client in ('claude-code', 'codex', 'cursor', 'pi'):
+            self.assertIn(f'connect {client}', calls)
+            self.assertNotIn(f'connect {client} --skill', calls)
+        self.assertIn('Locker check passed', output)
+
+    def test_skill_flags_skip_prompt_and_apply_to_multiple_apps(self):
+        self.guided_binary()
+        config = self.root / 'locker/config.toml'
+        config.parent.mkdir()
+        config.write_text('existing locker\n')
+        for flag, suffix in [('--skill', ' --skill'), ('--no-skill', '')]:
+            with self.subTest(flag=flag):
+                (self.root / 'calls').write_text('')
+                status, output = self.terminal([], '--client', 'cursor', '--client', 'pi',
+                                               '--client', 'claude-desktop', flag)
+                self.assertEqual(status, 0, output)
+                calls = (self.root / 'calls').read_text().splitlines()
+                self.assertIn('connect cursor' + suffix, calls)
+                self.assertIn('connect pi' + suffix, calls)
+                self.assertIn('connect claude-desktop', calls)
+                self.assertNotIn('Install the Blob handoff skill', output)
+
+    def test_unsupported_explicit_skill_fails_before_locker_creation(self):
+        self.guided_binary()
+        self.env['BLOB_TEST_PRE_PI'] = 'yes'
+        for client in ('claude-desktop', 'cursor'):
+            with self.subTest(client=client):
+                status, output = self.terminal([], '--client', client, '--skill')
+                self.assertNotEqual(status, 0)
+                self.assertIn('No selected app supports skill installation', output)
+                self.assertNotIn('init', (self.root / 'calls').read_text().splitlines())
 
     def test_failed_connection_does_not_print_tokens_or_claim_success(self):
         self.guided_binary()
@@ -257,7 +305,7 @@ esac
         config.parent.mkdir()
         config.write_text('existing locker\n')
         self.env['BLOB_TEST_CONNECT_FAIL'] = 'claude-code'
-        status, output = self.terminal([], '--client', 'claude-code')
+        status, output = self.terminal([], '--client', 'claude-code', '--skill')
         self.assertNotEqual(status, 0)
         self.assertNotIn('DO_NOT_ECHO', output)
         self.assertNotIn('Next: see it work', output)
@@ -272,7 +320,7 @@ esac
         for failure in ('write', 'read', 'mismatch'):
             with self.subTest(failure=failure):
                 self.env['BLOB_TEST_NOTE_FAIL'] = failure
-                status, output = self.terminal([], '--client', 'cursor')
+                status, output = self.terminal([], '--client', 'cursor', '--skill')
                 self.assertNotEqual(status, 0, output)
                 self.assertIn('The locker check did not pass', output)
                 self.assertIn('doctor', output)
@@ -286,7 +334,7 @@ esac
         config.parent.mkdir()
         config.write_text('existing locker\n')
         self.env['BLOB_TEST_CONNECT_FAIL'] = 'claude-code'
-        status, output = self.terminal([('Choose numbers', '2 5')])
+        status, output = self.terminal([('Choose numbers', '2 5'), ('Install the Blob handoff skill', 'y')])
         self.assertNotEqual(status, 0, output)
         self.assertIn('Next: see it work in Cursor', output)
         self.assertNotIn('Next: see it work in Claude Code', output)
@@ -302,7 +350,7 @@ esac
         for client, title in [('claude-code', 'Claude Code'), ('codex', 'Codex'),
                               ('opencode', 'OpenCode'), ('cursor', 'Cursor'),
                               ('antigravity', 'Google Antigravity'), ('pi', 'Pi')]:
-            status, output = self.terminal([], '--client', client)
+            status, output = self.terminal([], '--client', client, '--skill')
             self.assertEqual(status, 0, output)
             self.assertIn(f'Next: see it work in {title}', output)
             for name, content in previous.items():

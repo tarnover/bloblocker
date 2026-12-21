@@ -21,7 +21,7 @@ package = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(package)
 
 
-def guided_setup(script, env):
+def guided_setup(script, env, install_skills=True):
     from winpty import PtyProcess
     terminal = PtyProcess.spawn(['cmd.exe', '/D', '/C', str(script)], env=env, dimensions=(40, 180))
     chunks = queue.Queue()
@@ -38,6 +38,8 @@ def guided_setup(script, env):
     output = plain = ''
     deadline = time.monotonic() + 90
     selected = paused = False
+    skill_answered = False
+    menus = 0
     answered = set()
     try:
         while time.monotonic() < deadline:
@@ -58,15 +60,20 @@ def guided_setup(script, env):
                     assert len(words) == 24, 'Recovery phrase was not displayed intact'
                     terminal.write(words[index - 1] + '\r')
                     answered.add(index)
-            if 'Choose 1-8:' in plain and not selected:
-                terminal.write('8')
-                selected = True
+            if 'Install handoff skills for coding agents?' in plain and not skill_answered:
+                terminal.write('Y' if install_skills else 'N')
+                skill_answered = True
+            shown_menus = plain.count('Choose 1-8:')
+            if shown_menus > menus:
+                terminal.write('7' if menus == 0 else '8')
+                selected = menus > 0
+                menus = shown_menus
             if 'Press any key' in plain and not paused:
                 terminal.write('\r')
                 paused = True
         else:
             raise TimeoutError('Guided setup did not finish')
-        assert selected and 'Locker check passed.' in plain, \
+        assert skill_answered and selected and 'Locker check passed.' in plain, \
             f'Guided setup did not complete (word checks={len(answered)}, app menu={selected}, finish={paused})'
         assert 'Hello from Blob' in plain, 'First-use result was not displayed'
         return re.search(r'Use Blob to read (hello-[0-9-]+\.txt)', plain)[1]
@@ -151,7 +158,10 @@ def main(args):
             sentinel = install / 'user-file.txt'
             sentinel.write_text('keep user files')
 
+            env['PI_CODING_AGENT_DIR'] = str(root / 'pi')
             note = guided_setup(install / 'blob-setup.cmd', env)
+            skill = root / 'pi/skills/blob/SKILL.md'
+            assert skill.read_bytes() == (ROOT / 'skills/blob/SKILL.md').read_bytes()
             settings = tomllib.loads((home / 'config.toml').read_text(encoding='utf8'))
             assert settings['secret_mode'] == 'keyring', 'Expected native Credential Manager storage'
             check_bundled_runtime(home, install)
@@ -182,7 +192,9 @@ def main(args):
             msiexec('/i', older, 'downgrade', success=False)
             assert hashlib.sha256((install / 'blob.exe').read_bytes()).digest() == expected_hash
             # Existing-locker setup must also succeed without asking for another phrase.
-            guided_setup(install / 'blob-setup.cmd', env)
+            skill.write_text('Keep this customized skill')
+            guided_setup(install / 'blob-setup.cmd', env, install_skills=False)
+            assert skill.read_text() == 'Keep this customized skill', 'Declining skills changed an existing skill'
             stop()
             print('PASS: repair, downgrade rejection and setup with an existing locker')
 
