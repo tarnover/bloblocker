@@ -5,7 +5,7 @@ sessions. Use it when the user wants persistent context or a handoff. Content is
 encrypted locally and stored in a local folder or S3-compatible storage chosen
 by the user. Blob does not capture conversations automatically.
 
-This guide covers Blob v0.2.0 and MCP surface v1. Check `blob --version` before
+This guide covers Blob v0.2.1 and MCP surface v1. Check `blob --version` before
 using version-specific features. For an older installation, use the guide and
 schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
 
@@ -15,16 +15,18 @@ schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
    for Linux, macOS or Windows. Initialize a new locker with `blob init` only
    when the user wants one. The recovery phrase belongs offline, outside chats.
 2. Run `blob connect <client>` and restart the client. Built-in clients are
-   `claude-code`, `claude-desktop`, `codex`, `opencode`, `cursor` and `antigravity`.
-   Add `--skill` for Claude Code, Codex, OpenCode or Antigravity to install the
-   [handoff skill](https://blob.locker/skills/blob/SKILL.md).
+   `claude-code`, `claude-desktop`, `codex`, `opencode`, `cursor`, `pi` and `antigravity`.
+   Add `--skill` for coding agents to install the
+   [handoff skill](https://blob.locker/skills/blob/SKILL.md). Guided setup offers
+   the same choice; shell flags are `--skill` and `--no-skill`.
+   See [installer options](https://blob.locker/docs/quickstart/#install-options).
 3. For other MCP clients, `blob connect print` emits a configuration for
    `blob mcp` with a scoped token. Keep that output private. The server uses
    local stdio; `https://blob.locker` is the documentation site, not an MCP endpoint.
 
 For Pi v0.99.0+, use the [Pi setup guide](https://blob.locker/docs/quickstart/#cursor-and-pi).
-Source builds for the next Blob release add `blob connect pi --skill` and
-`blob connect cursor --skill`. Clients may prefix tool names; use their discovered
+Native Pi setup and Cursor skill installation require Blob v0.2.1 or later.
+Clients may prefix tool names; use their discovered
 names for the five tools below.
 
 For Symbiont, use `blob connect symbiont` in the project and follow the

@@ -11,7 +11,8 @@ Run in Terminal:
 curl -fsSL https://blob.locker/install.sh | sh
 ```
 
-Choose your apps, save the recovery phrase and complete the word checks. Then
+Choose your apps and whether to install the handoff skill, save the recovery phrase
+and complete the word checks. Then
 restart the apps. Setup verifies the release, configures your terminal path,
 creates a local locker if needed and connects your clients. Existing lockers
 are kept. Setup saves and reads a small test note, then shows a prompt for your
@@ -20,8 +21,9 @@ connected app and the exact result to expect. Open a new terminal to use `blob`.
 ### Windows 11 x64
 
 Follow [verified MSI setup](spec/SIGNED-RELEASES.md#windows-11-x64), then open
-**Set up Blob** from Start. Choose your apps, save the recovery phrase and
-complete the first-note check. The MSI includes the required runtime and adds
+**Set up Blob** from Start. Save the recovery phrase, choose whether to install
+handoff skills, connect your apps and complete the first-note check.
+The MSI includes the required runtime and adds
 `blob` to your user PATH. Open a new PowerShell window and restart connected apps.
 
 ## Try a handoff
@@ -55,9 +57,36 @@ For handoffs, research, shared guidelines and parallel work, try the
 
 ## Install options
 
-On Linux/macOS, for installation only, use `sh -s -- --no-setup` at the end of the command.
-Add `--no-modify-path` to leave shell files unchanged, or `--prefix PATH` to
-choose the install directory. [Read the installer](https://blob.locker/install.sh).
+On Linux/macOS, pass options after `sh -s --`. To select apps ahead of setup:
+
+```sh
+curl -fsSL https://blob.locker/install.sh | sh -s -- \
+  --client claude-code --client codex --skill
+```
+
+Setup still uses your terminal for recovery-phrase checks. Without a skill flag,
+it asks whether to install handoff skills. Windows **Set up Blob** offers the same
+choice. Skills support Claude Code, Codex, OpenCode, Cursor, Pi and Antigravity;
+Claude Desktop uses an MCP connection. Cursor skills and native Pi setup require
+Blob v0.2.1 or later.
+
+| Shell option | Effect |
+|---|---|
+| `--client CLIENT` | Choose an app; repeat to connect several. |
+| `--skill` | Install handoff skills for supported selected apps without asking. |
+| `--no-skill` | Connect apps without installing or updating skills. |
+| `--version VERSION` | Choose a published release; defaults to `v0.2.0`. |
+| `--prefix PATH` | Install under `PATH/bin`; defaults to `~/.local/bin`. |
+| `--no-setup` | Install only; skip locker and app setup. Cannot be combined with `--client`. |
+| `--no-modify-path` | Leave shell startup files unchanged. |
+| `--help` | Show options without installing. |
+
+Use one skill flag at a time; neither combines with `--no-setup`.
+Already installed? Use `blob connect <client> --skill` for supported clients.
+For a custom skills directory, use [`blob connect --skill-dir`](#connect-more-apps).
+[Read the installer](https://blob.locker/install.sh).
+
+### Build from source
 
 From a repository checkout, build with the Rust version in `Cargo.toml`:
 
@@ -131,8 +160,9 @@ blob connect claude-code --skill
 blob connect codex --skill
 blob connect opencode --skill
 blob connect antigravity --skill  # v0.1.2+
+blob connect cursor --skill      # v0.2.1+
+blob connect pi --skill          # v0.2.1+
 blob connect claude-desktop
-blob connect cursor
 ```
 
 These register MCP; `--skill` also installs the handoff skill for coding agents.
@@ -141,24 +171,18 @@ Default scopes allow writes to `projects/**`, `checkpoints` and `getting-started
 and reads from `memory/**`. Use explicit `--scope`
 arguments to customize access. Client approval settings stay unchanged.
 
-For custom installations, `--skill-dir PATH` selects the skills root and is
-required with `--config-file`. OpenCode honors `OPENCODE_CONFIG` and detects
+For custom installations, add `--skill-dir PATH` alongside `--skill` to select
+the skills root; `blob/SKILL.md` is created beneath it. An explicit skills root
+is required when combining `--skill` with `--config-file`.
+OpenCode honors `OPENCODE_CONFIG` and detects
 V1/V2 layouts; `--opencode-format v1` or `v2` overrides detection. Other MCP
 clients can use `blob connect print` and [the skill](skills/blob/SKILL.md).
 
 ### Cursor and Pi
 
-[Cursor](https://cursor.com/docs/context/mcp) uses `blob connect cursor` with
-Blob v0.2.0. Restart Cursor, enable Blob in its MCP settings, then ask it to save
-a note or resume a task.
-
-[Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md)
-has built-in MCP in v0.99.0 and later. With Blob v0.2.0, run `blob connect print`
-and merge its `mcpServers.blob` entry into `~/.pi/agent/mcp.json`, keeping the token
-private. Add `"exposure": "direct"` to the Blob entry. Run `pi mcp list` to check
-the connection; use `/reload` in an existing Pi session.
-
-**Next release / source builds:** both clients can also install the handoff skill:
+[Cursor](https://cursor.com/docs/context/mcp) and
+[Pi v0.99.0+](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md)
+connect natively with Blob v0.2.1 or later. Add the optional handoff skill:
 
 ```sh
 blob connect cursor --skill
@@ -168,6 +192,13 @@ blob connect pi --skill
 Cursor uses `~/.cursor/mcp.json` and `~/.cursor/skills/blob/SKILL.md`.
 Pi uses `~/.pi/agent/mcp.json` and `~/.pi/agent/skills/blob/SKILL.md`, or the
 directory selected by `PI_CODING_AGENT_DIR`.
+Restart Cursor and enable Blob in its MCP settings. Run `pi mcp list` to check
+Pi's connection; use `/reload` in an existing Pi session.
+
+On Blob v0.2.0, use `blob connect cursor` without `--skill`. For Pi, run
+`blob connect print` and merge its `mcpServers.blob` entry into
+`~/.pi/agent/mcp.json`, keeping the token private. Add `"exposure": "direct"`
+to the Blob entry.
 
 Try saving a checkpoint in Cursor, then ask Pi to resume the same task ID.
 Both clients must connect to the same locker. For file uploads across projects,

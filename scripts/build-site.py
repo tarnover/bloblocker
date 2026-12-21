@@ -35,7 +35,7 @@ def build(output, repository, site_url, base_path):
     site_url = site_url or 'https://blob.locker' + base_path.rstrip('/')
     if site_url and urlsplit(site_url).path.rstrip('/') != base_path.rstrip('/'):
         raise ValueError('Site URL path must match the base path')
-    social_path = 'images/social-collaboration.png'
+    social_path = 'images/social-handoff.png'
     with (source / social_path).open('rb') as image:
         header = image.read(24)
     if len(header) != 24 or header[:8] != b'\x89PNG\r\n\x1a\n' or header[12:16] != b'IHDR':

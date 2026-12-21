@@ -95,7 +95,7 @@ def build_docs(output, repository, site_url, base_path, social_size):
             'repo_name': urlsplit(repository).path.strip('/'),
             'homepage': base_path,
             'guide_url': base_path + 'docs/',
-            'social_url': site_url + '/images/social-collaboration.png',
+            'social_url': site_url + '/images/social-handoff.png',
             'social_width': social_size[0], 'social_height': social_size[1],
         }
         for key, value in replacements.items():

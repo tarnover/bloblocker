@@ -108,6 +108,9 @@ after installation. No separate dependencies to install on macOS.
 The hosted script is trusted through HTTPS. You can also run
 `sh scripts/install-github-release.sh` from a trusted checkout. Use `--no-setup` for
 installation only and `--no-modify-path` to leave shell files unchanged.
+Use `--client CLIENT` to select apps. Setup offers optional handoff skills;
+`--skill` or `--no-skill` selects that choice ahead of time.
+See [all installer options](../QUICKSTART.md#install-options).
 For upgrades, restart the daemon and clients when idle; keep the existing locker.
 
 ## Verify a downloaded artifact

@@ -23,12 +23,12 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="{{SOCIAL_WIDTH}}">
   <meta property="og:image:height" content="{{SOCIAL_HEIGHT}}">
-  <meta property="og:image:alt" content="blob.locker: Different agents. Shared progress. A purple blob peeks out of a mint green locker.">
+  <meta property="og:image:alt" content="blob.locker: Start in Claude Code. Pick up in Codex. A purple blob peeks out of a mint green locker.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="blob.locker — Task handoffs between AI agents">
   <meta name="twitter:description" content="Start in Claude Code. Continue in Codex or another connected agent with saved findings, files and next steps. Encrypted locally. Open source.">
   <meta name="twitter:image" content="{{SOCIAL_URL}}">
-  <meta name="twitter:image:alt" content="blob.locker: Different agents. Shared progress. A purple blob peeks out of a mint green locker.">
+  <meta name="twitter:image:alt" content="blob.locker: Start in Claude Code. Pick up in Codex. A purple blob peeks out of a mint green locker.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -90,7 +90,7 @@
         <span class="art-note note-top" aria-hidden="true">context, kept.</span>
         <div class="floor" aria-hidden="true"></div>
         <picture><source srcset="images/mascot.webp" type="image/webp"><img class="mascot" src="images/mascot.png" alt="A friendly purple blob peeks out of its mint green locker." width="453" height="520" fetchpriority="high"></picture>
-        <span class="art-note note-bottom" aria-hidden="true"><span class="mini-lock"></span> belongs to you</span>
+        <span class="art-note note-bottom" aria-hidden="true"><svg class="mini-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg> belongs to you</span>
       </div>
     </section>
 
@@ -120,12 +120,12 @@
           <p>Windows 11 x64: use the <a href="{{DOCS_BASE}}/spec/SIGNED-RELEASES.md#windows-11-x64" target="_blank" rel="noopener noreferrer">verified MSI installer</a>, then open <strong>Set up Blob</strong> from Start.</p>
           <p>Already installed? <a class="text-link" href="#try-handoff">Try your first handoff →</a></p>
           <a class="text-link" href="{{DOCS_BASE}}/QUICKSTART.md" target="_blank" rel="noopener noreferrer">App connections &amp; manual setup</a>
-          <div class="setup-stamp"><span class="mini-lock" aria-hidden="true"></span><span>Local by default.<br><strong>No cloud account required.</strong></span></div>
+          <div class="setup-stamp"><svg class="mini-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>Local by default.<br><strong>No cloud account required.</strong></span></div>
         </div>
         <div class="commands">
-          <div class="command-block"><div class="command-heading"><h3>Linux / macOS Terminal</h3><button class="copy" type="button" data-copy-target="install-command" aria-label="Copy installation command">Copy</button></div><pre><code id="install-command">curl -fsSL {{INSTALL_URL}} | sh</code></pre><p class="command-note">Verifies the signed release and installs to <code>~/.local/bin</code>. <a href="{{BASE_PATH}}install.sh" target="_blank" rel="noopener noreferrer">Read the installer.</a></p></div>
+          <div class="command-block"><div class="command-heading"><h3>Linux / macOS Terminal</h3><button class="copy" type="button" data-copy-target="install-command" aria-label="Copy installation command">Copy</button></div><pre><code id="install-command">curl -fsSL {{INSTALL_URL}} | sh</code></pre><p class="command-note">Verifies the signed release and installs to <code>~/.local/bin</code>. <a href="{{BASE_PATH}}docs/quickstart/#install-options">Install options</a> · <a href="{{BASE_PATH}}install.sh" target="_blank" rel="noopener noreferrer">Read the installer.</a></p></div>
           <ol class="setup-steps">
-            <li><div><strong>Choose your apps</strong><p>Select the apps you use. Setup handles their connection settings.</p></div></li>
+            <li><div><strong>Choose your apps</strong><p>Setup connects your apps and asks whether to add the handoff skill for coding agents.</p></div></li>
             <li><div><strong>Save your recovery phrase</strong><p>Keep it private and complete the word checks. Recovery needs the phrase and your stored data.</p></div></li>
             <li><div><strong>Restart your apps</strong><p>Setup checks your locker. Open a new session in each connected app, then <a href="#try-handoff">try the handoff below</a>.</p></div></li>
           </ol>
@@ -176,7 +176,7 @@ cd ../blob-handoff-demo/app</code></pre><p class="command-note">Requires Git and
         <li class="locker"><div class="vents" aria-hidden="true"><b></b><b></b><b></b></div><span class="locker-tag">PORTABLE</span><h3>Bring your<br>own storage.</h3><p>Start with a local directory. Use an S3-compatible bucket for a remote locker. No Blob account needed.</p><a href="{{DOCS_BASE}}/spec/STORAGE.md" target="_blank" rel="noopener noreferrer">Storage support</a></li>
         <li class="locker"><div class="vents" aria-hidden="true"><b></b><b></b><b></b></div><span class="locker-tag">EXPLICIT</span><h3>Keep the<br>actual evidence.</h3><p>Versioned files and pinned references keep later edits from changing a handoff. Scoped tokens limit each client’s access.</p><a href="{{DOCS_BASE}}/spec/MCP.md" target="_blank" rel="noopener noreferrer">Read the protocol</a></li>
       </ul>
-      <p class="integration-note">Connect Claude Desktop, Claude Code, Codex, OpenCode, Cursor or Google Antigravity through setup. <a href="{{DOCS_BASE}}/QUICKSTART.md#cursor-and-pi" target="_blank" rel="noopener noreferrer">Pi setup</a> · <a href="{{DOCS_BASE}}/spec/SYMBIONT.md" target="_blank" rel="noopener noreferrer">Symbiont governed handoffs</a> · <a href="{{REPO_URL}}#python" target="_blank" rel="noopener noreferrer">Python SDK</a></p>
+      <p class="integration-note">Connect Claude Desktop, Claude Code, Codex, OpenCode, Cursor, Pi or Google Antigravity through setup. <a href="{{DOCS_BASE}}/QUICKSTART.md#cursor-and-pi" target="_blank" rel="noopener noreferrer">Cursor &amp; Pi setup</a> · <a href="{{DOCS_BASE}}/spec/SYMBIONT.md" target="_blank" rel="noopener noreferrer">Symbiont governed handoffs</a> · <a href="{{REPO_URL}}#python" target="_blank" rel="noopener noreferrer">Python SDK</a></p>
       <div id="storage" class="storage-support" aria-label="Tested storage providers">
         <p class="storage-label">WORKS WITH YOUR STORAGE</p>
         <ul class="provider-logos" aria-label="Supported S3-compatible services">

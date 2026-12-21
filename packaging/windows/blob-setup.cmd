@@ -13,6 +13,11 @@ if errorlevel 1 goto failed
 :unlock
 "%BLOB_SETUP_EXE%" daemon start
 if errorlevel 1 goto failed
+echo.
+choice /C 12 /N /M "Install handoff skills for coding agents? [1=Yes, 2=No]: "
+if errorlevel 255 goto failed
+if not errorlevel 1 goto failed
+if errorlevel 2 (set "BLOB_SETUP_SKILL=") else (set "BLOB_SETUP_SKILL=--skill")
 
 :clients
 echo.
@@ -40,22 +45,22 @@ goto failed
 "%BLOB_SETUP_EXE%" connect claude-desktop
 goto connected
 :claude_code
-"%BLOB_SETUP_EXE%" connect claude-code --skill
+"%BLOB_SETUP_EXE%" connect claude-code %BLOB_SETUP_SKILL%
 goto connected
 :codex
-"%BLOB_SETUP_EXE%" connect codex --skill
+"%BLOB_SETUP_EXE%" connect codex %BLOB_SETUP_SKILL%
 goto connected
 :opencode
-"%BLOB_SETUP_EXE%" connect opencode --skill
+"%BLOB_SETUP_EXE%" connect opencode %BLOB_SETUP_SKILL%
 goto connected
 :cursor
-"%BLOB_SETUP_EXE%" connect cursor --skill
+"%BLOB_SETUP_EXE%" connect cursor %BLOB_SETUP_SKILL%
 goto connected
 :antigravity
-"%BLOB_SETUP_EXE%" connect antigravity --skill
+"%BLOB_SETUP_EXE%" connect antigravity %BLOB_SETUP_SKILL%
 goto connected
 :pi
-"%BLOB_SETUP_EXE%" connect pi --skill
+"%BLOB_SETUP_EXE%" connect pi %BLOB_SETUP_SKILL%
 :connected
 if errorlevel 1 goto failed
 goto clients

@@ -1,8 +1,7 @@
-# blob.locker v0.2.0
+# blob.locker v0.2.1
 
-- Connect Symbiont with scoped project credentials and headless token setup.
-- Inspect activity and saved versions with `blob log`, `blob diff` and `blob gc`.
-- Fix intermittent Windows writes when a reader briefly holds the destination open.
-- Run the Windows ZIP without installing a separate Visual C++ runtime.
+- Connect Pi natively and install handoff skills for Cursor and Pi.
+- Choose whether to add skills during setup, or use `--skill` / `--no-skill` with the shell installer.
+- Try runnable handoff demos, with a real Claude Code → Codex video and updated setup guides.
 
-[Symbiont setup](https://blob.locker/docs/symbiont/) · [Install and verify](https://blob.locker/docs/signed-releases/)
+[Install](https://blob.locker/docs/quickstart/) · [Try a handoff](https://blob.locker/docs/demos/handoff/)

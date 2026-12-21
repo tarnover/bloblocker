@@ -22,12 +22,12 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="{{SOCIAL_WIDTH}}">
   <meta property="og:image:height" content="{{SOCIAL_HEIGHT}}">
-  <meta property="og:image:alt" content="blob.locker: Different agents. Shared progress. A purple blob peeks out of a mint green locker.">
+  <meta property="og:image:alt" content="blob.locker: Start in Claude Code. Pick up in Codex. A purple blob peeks out of a mint green locker.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Docs &amp; prompt recipes · blob.locker">
   <meta name="twitter:description" content="Get started with Blob and copy prompts for agent handoffs, research, shared guidelines, decision logs and parallel work.">
   <meta name="twitter:image" content="{{SOCIAL_URL}}">
-  <meta name="twitter:image:alt" content="blob.locker: Different agents. Shared progress. A purple blob peeks out of a mint green locker.">
+  <meta name="twitter:image:alt" content="blob.locker: Start in Claude Code. Pick up in Codex. A purple blob peeks out of a mint green locker.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -77,7 +77,7 @@
         <a href="#help">Troubleshooting</a>
         <a href="#reference">Reference</a>
       </nav>
-      <div class="docs-sidebar-note"><span class="mini-lock" aria-hidden="true"></span><p>One locker.<br>Room for your next idea.</p></div>
+      <div class="docs-sidebar-note"><svg class="mini-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><p>One locker.<br>Room for your next idea.</p></div>
       <a class="docs-source" href="{{DOCS_BASE}}/site/docs/index.html" target="_blank" rel="noopener noreferrer">Edit this guide on GitHub</a>
     </aside>
 
@@ -94,6 +94,7 @@
         <h2 id="start-heading">Save it here. Open it there.</h2>
         <p>On macOS or Linux, run this in Terminal. Choose your apps, save your recovery phrase privately, then fully restart the apps.</p>
         <div class="command-block"><div class="command-heading"><h3>Linux / macOS Terminal</h3><button class="copy" type="button" data-copy-target="docs-install" aria-label="Copy installation command">Copy</button></div><pre><code id="docs-install">curl -fsSL {{INSTALL_URL}} | sh</code></pre></div>
+        <p>Setup asks whether to add the handoff skill for coding agents. See <a href="{{BASE_PATH}}docs/quickstart/#install-options">installer options</a> for <code>--client</code>, <code>--skill</code> and <code>--no-skill</code>.</p>
         <p>On Windows 11 x64, follow <a href="{{DOCS_BASE}}/spec/SIGNED-RELEASES.md#windows-11-x64" target="_blank" rel="noopener noreferrer">verified MSI setup</a>, then open <strong>Set up Blob</strong> from Start. Restart your connected apps after setup.</p>
         <p class="docs-caption">Already installed? Go straight to the prompts. <a href="{{DOCS_BASE}}/QUICKSTART.md#connect-more-apps" target="_blank" rel="noopener noreferrer">Connect more apps</a>, including <a href="{{DOCS_BASE}}/QUICKSTART.md#google-antigravity" target="_blank" rel="noopener noreferrer">Google Antigravity</a> and <a href="{{DOCS_BASE}}/QUICKSTART.md#symbiont" target="_blank" rel="noopener noreferrer">Symbiont</a>.</p>
         <div class="docs-prompt"><div class="docs-prompt-heading"><span>In your connected app</span><button class="copy" type="button" data-copy-target="docs-save" aria-label="Copy save note prompt">Copy</button></div><p id="docs-save">Use Blob to save "Hello from Blob" as first-note.txt in the getting-started namespace, then read it back.</p></div>
