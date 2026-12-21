@@ -258,10 +258,16 @@ covered:
   - crates/blob-backend/src/lib.rs 829d14dbaf6d
     > fn condition(mode:
     > fn page(mut entries:
-  - crates/blob-backend/src/lib.rs a1987dfb8124
+  - crates/blob-backend/src/lib.rs 2697f5c900f6
+    > fn persist_windows(
+    > file.persist(path)
+    > file = err.file;
+    > impl Local {
+  - crates/blob-backend/src/lib.rs b72180a4e5c6
     > fn lock(&self,
     > impl Backend for Local
     > async fn put(&self,
+    > persist_windows(f, &p, std::thread::sleep)?;
     > async fn delete(&self,
   - crates/blob-fs/src/macos.rs 3debefe72267
     > fn barrier(file:
