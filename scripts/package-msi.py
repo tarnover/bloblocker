@@ -5,17 +5,17 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import shutil
 import struct
 import subprocess
 import tempfile
 import tomllib
 import uuid
 
+from windows_runtime import find_runtime, runtime_notice
+
 ROOT = Path(__file__).resolve().parent.parent
 MSI_NAME = 'blob-x86_64-pc-windows-msvc.msi'
 PRODUCT_NAMESPACE = uuid.UUID('c33e2e49-db88-4e97-b2d0-36b52677bd70')
-POWERSHELL = shutil.which('pwsh.exe') or 'powershell.exe'
 
 
 def product_version(version):
@@ -43,19 +43,7 @@ def build(binary, version, output):
         banner = subprocess.check_output([str(wix / name), '-?'], text=True)
         if '3.14.1.' not in banner:
             raise ValueError('Expected WiX 3.14.1; set WIX to its installation directory')
-    vswhere = Path(os.environ['ProgramFiles(x86)']) / 'Microsoft Visual Studio/Installer/vswhere.exe'
-    visual_studio = Path(subprocess.check_output([
-        str(vswhere), '-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
-        '-property', 'installationPath'], text=True).strip())
-    runtimes = list(visual_studio.glob('VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT/vcruntime140.dll'))
-    if not runtimes:
-        raise ValueError('Install the Visual C++ x64 redistributable build components')
-    runtime = max(runtimes, key=lambda p: tuple(map(int, re.findall(r'\d+', p.parents[2].name))))
-    # Redistribute only Microsoft's signed application-local runtime from MSVC.
-    quoted_runtime = str(runtime).replace("'", "''")
-    subprocess.run([POWERSHELL, '-NoProfile', '-NonInteractive', '-Command',
-                    f"$s = Get-AuthenticodeSignature -LiteralPath '{quoted_runtime}'; "
-                    "if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { exit 1 }"], check=True)
+    runtime = find_runtime()
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='blob-msi-') as directory:
         stage = Path(directory)
@@ -64,9 +52,7 @@ def build(binary, version, output):
         (stage / 'blob.ico').write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 32, len(png), 22) + png)
         license_text = (ROOT / 'LICENSE').read_text().replace('\\', '\\\\').replace('{', '\\{').replace('}', '\\}')
         (stage / 'license.rtf').write_text('{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Segoe UI;}}\\f0\\fs18\n' + license_text.replace('\n', '\\par\n') + '}', encoding='ascii')
-        (stage / 'NOTICE').write_text((ROOT / 'NOTICE').read_text() +
-                                    '\nWindows MSI includes Microsoft Visual C++ runtime components.\n'
-                                    'Copyright Microsoft Corporation. All rights reserved.\n', encoding='utf8')
+        (stage / 'NOTICE').write_text(runtime_notice('MSI'), encoding='utf8')
         setup = stage / 'blob-setup.cmd'
         setup.write_text((ROOT / 'packaging/windows/blob-setup.cmd').read_text(), encoding='ascii', newline='\r\n')
         definitions = {

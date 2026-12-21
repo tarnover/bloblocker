@@ -59,8 +59,9 @@ publisher signing (Authenticode) is not yet configured.
 
 **ZIP:** releases through v0.1.2 require the
 [Microsoft Visual C++ x64 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)
-to be installed separately. Prefer the MSI on a clean machine. Extract the whole
-archive and add its directory to your user PATH, then run `blob init` once and
+to be installed separately. Prefer the MSI on a clean machine. Later ZIPs
+include `vcruntime140.dll`. Extract the whole archive and keep the DLL beside
+`blob.exe`. Add the directory to your user PATH, then run `blob init` once and
 [connect your apps](../QUICKSTART.md#connect-more-apps). If switching to MSI, reconnect
 your apps so they use the new executable path; remove the old ZIP directory from PATH.
 
@@ -86,6 +87,7 @@ Remove-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersio
 Remove-Item -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\Blob\blob.exe')
 ```
 
+If the ZIP included `vcruntime140.dll`, remove that copy from the same directory.
 Remove the PATH entry if added. Keep the locker (default `$HOME\.blob`),
 its Credential Manager entries and any external storage. Upgrading or
 removing the executable leaves them intact.
