@@ -30,11 +30,10 @@ async fn replacement_failure_leaves_previous_version_and_guard_intact() {
         .put("head", "next".into(), PutMode::IfMatch(tag.clone()))
         .await
         .unwrap();
-    assert!(
-        b.put("head", "stale".into(), PutMode::IfMatch(tag))
-            .await
-            .is_err()
-    );
+    assert!(matches!(
+        b.put("head", "stale".into(), PutMode::IfMatch(tag)).await,
+        Err(blob_backend::Error::PreconditionFailed)
+    ));
     assert_eq!(b.get("head").await.unwrap().unwrap().0.as_ref(), b"next");
 }
 
