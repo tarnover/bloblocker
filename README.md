@@ -93,7 +93,7 @@ state = locker.resume('review')
 | Topic | Guide |
 |---|---|
 | Prompt recipes | [Handoffs, research and parallel work](https://blob.locker/docs/#prompt-recipes) |
-| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demo](demo/demo.md) · [Agent skill](skills/blob/SKILL.md) |
+| Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demo](demo/demo.md) · [Agent guide](agent-guide.md) · [Agent skill](skills/blob/SKILL.md) |
 | Storage | [Providers and recovery](spec/STORAGE.md) |
 | Reference | [MCP](spec/MCP.md) · [Storage format](spec/FORMAT.md) · [Design](DECISIONS.md) |
 | Validation | [Verification](spec/VERIFICATION.md) · [Benchmarks](spec/PERFORMANCE.md) |

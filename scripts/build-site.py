@@ -75,6 +75,7 @@ def build(output, repository, site_url, base_path):
         elif path.name != 'README.md':
             shutil.copy2(path, target)
     shutil.copy2(ROOT / 'scripts/install-github-release.sh', output / 'install.sh')
+    shutil.copy2(ROOT / 'agent-guide.md', output / 'agent-guide.md')
     sitemap_urls.extend(build_docs(output, repository, site_url, base_path, (social_width, social_height)))
     if site_url:
         with (output / 'robots.txt').open('a') as robots:

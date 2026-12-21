@@ -33,3 +33,14 @@ This file guides changes to this repository.
   its tested source.
 - When changing behavior covered by `formal/`, recheck the relevant model and
   update its `VERIFY.md` evidence. State exactly which checks ran.
+
+## Before every release
+
+- Review `README.md`, `QUICKSTART.md`, `spec/`, `site/`, `agent-guide.md`,
+  `skills/blob/SKILL.md` and this `AGENTS.md` against the exact version being
+  released. Verify commands, defaults, platform support, tool schemas and links;
+  distinguish released behavior from planned work. Update anything stale.
+- Check version references, installer defaults and release notes together. Build
+  and validate the site, and run the relevant checks for changed examples and
+  setup instructions before tagging. Record the review in the release PR or
+  release preparation commit; a version-number replacement alone is not a review.

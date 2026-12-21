@@ -154,6 +154,9 @@ does not publish to PyPI/crates.io or provide Apple notarization.
 
 ## Validation
 
+Before tagging, complete the [release documentation review](../AGENTS.md#before-every-release)
+against the version being published, including the README, agent guide and bundled skill.
+
 ```sh
 python3 scripts/test-signed-release.py
 python3 scripts/test-setup.py

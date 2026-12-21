@@ -15,6 +15,7 @@ verification. See the quickstart for instructions.
 
 ## Getting started
 
+- [Agent guide](https://blob.locker/agent-guide.md): Connection setup, MCP tools, versioned handoffs and trust boundaries.
 - [User guide and prompt recipes](https://blob.locker/docs/): First note, agent handoffs, research, shared guidelines, decision logs and parallel sessions.
 - [Quickstart](https://raw.githubusercontent.com/tarnover/bloblocker/main/QUICKSTART.md): Install, connect apps, save a first note and read it in another session.
 - [Signed installation](https://blob.locker/docs/signed-releases/): Linux/macOS installer, Windows MSI, release verification and upgrades.

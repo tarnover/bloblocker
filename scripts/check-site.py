@@ -131,6 +131,8 @@ def check(root):
                 assert page.canonical == expected_url, f'{name}: incorrect canonical URL'
     installer = Path(__file__).resolve().parent / 'install-github-release.sh'
     assert (root / 'install.sh').read_bytes() == installer.read_bytes(), 'Hosted installer differs from tested source'
+    guide = Path(__file__).resolve().parent.parent / 'agent-guide.md'
+    assert (root / 'agent-guide.md').read_bytes() == guide.read_bytes(), 'Hosted agent guide differs from repository source'
     robots = (root / 'robots.txt').read_text()
     assert 'User-agent: *' in robots and 'Allow: /' in robots, 'Missing crawler policy'
     if pages['index.html'].canonical:
