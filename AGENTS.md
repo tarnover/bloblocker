@@ -40,8 +40,9 @@ This file guides changes to this repository.
   `skills/blob/SKILL.md` and this `AGENTS.md` against the exact version being
   released. Verify commands, defaults, platform support, tool schemas and links;
   distinguish released behavior from planned work. Update anything stale.
-- Check version references, installer defaults and release notes together. Build
-  and validate the site, and run the relevant checks for changed examples and
+- Update both `Cargo.lock` and `formal/conditional-write/trace/Cargo.lock` when
+  changing package versions. Check installer defaults and release notes together.
+  Build and validate the site, and run the relevant checks for changed examples and
   setup instructions before tagging. Record the review in the release PR or
   release preparation commit; a version-number replacement alone is not a review.
 - Keep the hosted installer's default pinned to a published, verified release.
