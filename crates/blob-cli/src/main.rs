@@ -75,6 +75,9 @@ enum Command {
         bytes: Option<String>,
         #[arg(short = 'o', long)]
         output: Option<PathBuf>,
+        /// Replace the output file if it already exists.
+        #[arg(long, requires = "output")]
+        force: bool,
         #[arg(long)]
         include_deleted: bool,
     },
@@ -421,8 +424,18 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
             lines,
             bytes,
             output,
+            force,
             include_deleted,
         } => {
+            if !force
+                && output
+                    .as_ref()
+                    .is_some_and(|p| p.symlink_metadata().is_ok())
+            {
+                return Err(Error::invalid(
+                    "Output file already exists; use --force to replace it",
+                ));
+            }
             let mut p = ref_params(&target)?;
             if let Some(v) = version {
                 p["version"] = json!(v);
@@ -445,7 +458,11 @@ async fn run(cli: Cli) -> Result<Option<Value>> {
                 let content = B64
                     .decode(result["content"].as_str().ok_or_else(Error::internal)?)
                     .map_err(|_| Error::internal())?;
-                lockerd::config::private_write(&path, &content)?;
+                if force {
+                    lockerd::config::private_write(&path, &content)?;
+                } else {
+                    lockerd::config::private_write_new(&path, &content)?;
+                }
                 result
                     .as_object_mut()
                     .ok_or_else(Error::internal)?

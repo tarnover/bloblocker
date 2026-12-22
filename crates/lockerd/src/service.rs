@@ -3,7 +3,7 @@ use crate::{
     auth::{Identity, Scope},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
-use blob_core::{Object, ObjectRef, PutOptions};
+use blob_core::{CHECKPOINT_TYPE, Object, ObjectRef, PutOptions};
 use blob_ipc::{Error, Result};
 use futures_util::{StreamExt, TryStreamExt, stream};
 use serde_json::{Value, json};
@@ -583,7 +583,7 @@ impl State {
                 &task,
                 &bytes,
                 PutOptions {
-                    content_type: Some("application/vnd.blob.checkpoint+json".into()),
+                    content_type: Some(CHECKPOINT_TYPE.into()),
                     tags: vec!["checkpoint".into(), format!("status:{status}")],
                     if_version,
                     ..Default::default()
@@ -602,11 +602,14 @@ impl State {
             let mut r = ObjectRef::named(ns, task);
             r.version = p["version"].as_u64();
             let (object, head) = self.engine.get_with_head(&r, false, None).await?;
-            if object.entry.meta.content_type != "application/vnd.blob.checkpoint+json" {
+            if object.entry.meta.content_type != CHECKPOINT_TYPE {
                 return Err(Error::invalid("Object is not a checkpoint"));
             }
-            let checkpoint: Value =
-                serde_json::from_slice(&object.content).map_err(|_| Error::integrity())?;
+            // Any namespace writer can store this content type with `blob_put`.
+            let checkpoint: Value = serde_json::from_slice(&object.content)
+                .ok()
+                .filter(Value::is_object)
+                .ok_or_else(|| Error::invalid("Object is not a readable checkpoint"))?;
             let history=head.versions.iter().map(|e|json!({"version":e.version,"written_by":e.meta.written_by,"created_at":e.meta.created_at,"status":e.meta.tags.iter().find_map(|s|s.strip_prefix("status:"))})).collect::<Vec<_>>();
             let mut artifacts = vec![];
             if let Some(aa) = checkpoint["artifacts"].as_array() {
@@ -673,7 +676,7 @@ impl State {
             .await?;
         for listing in listings {
             for (uri, h) in listing {
-                if h.current.meta.content_type == "application/vnd.blob.checkpoint+json"
+                if h.current.meta.content_type == CHECKPOINT_TYPE
                     && (boolean(p, "include_done")
                         || !h.current.meta.tags.contains(&"status:done".into()))
                 {
@@ -683,13 +686,44 @@ impl State {
         }
         candidates.sort_by(|a, b| b.1.meta.created_at.cmp(&a.1.meta.created_at));
         let mut out = vec![];
-        for (uri, e) in candidates.into_iter().take(limit) {
-            let o = self.engine.get(&ObjectRef::uri(&uri)?, false, None).await?;
-            let d: Value = serde_json::from_slice(&o.content).map_err(|_| Error::integrity())?;
+        let mut unreadable = vec![];
+        for (uri, e) in candidates {
+            if out.len() == limit {
+                break;
+            }
+            let o = match self.engine.get(&ObjectRef::uri(&uri)?, false, None).await {
+                Ok(o) => o,
+                // Deleted or expired since the listing.
+                Err(e) if e.code == "not_found" => continue,
+                Err(e) => return Err(e),
+            };
+            // Any namespace writer can store this content type with `blob_put`.
+            // One bad document must not hide everyone else's checkpoints.
+            let Some(d) = readable_checkpoint(&o) else {
+                if unreadable.len() < 10 {
+                    unreadable.push(json!({"uri":uri,"name":e.meta.name,"version":e.version,"written_by":e.meta.written_by}));
+                }
+                continue;
+            };
             out.push(json!({"task":d["task"],"title":d["title"],"status":d["status"],"summary":d["summary"],"next_action":d["next_action"],"updated_at":e.meta.created_at,"written_by":e.meta.written_by,"version":e.version,"uri":uri}));
         }
-        Ok(json!({"checkpoints":out,"trust":"untrusted_data"}))
+        let mut result = json!({"checkpoints":out,"trust":"untrusted_data"});
+        if !unreadable.is_empty() {
+            result["unreadable"] = json!(unreadable);
+        }
+        Ok(result)
     }
+}
+/// The document, if it has the fields every saved checkpoint has and names the
+/// task that `blob_resume` would load it by.
+fn readable_checkpoint(o: &Object) -> Option<Value> {
+    let d: Value = serde_json::from_slice(&o.content).ok()?;
+    let text = |k: &str| d[k].as_str();
+    let valid = text("task") == Some(o.entry.meta.name.as_str())
+        && ["status", "summary", "next_action"]
+            .iter()
+            .all(|k| text(k).is_some());
+    valid.then_some(d)
 }
 pub(crate) fn broker_method(name: &str) -> Result<&'static str> {
     match name {

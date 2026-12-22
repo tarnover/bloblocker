@@ -116,6 +116,23 @@ change. All four bounded models, 17 fault probes and both patched and
 restored Rust regressions were rerun. All 27 regenerated traces matched the
 replayed logs byte for byte. This change adds no new publication or retry.
 
+### Pinned versions and pruning
+
+In v0.2.2, `write_catalogue` and `gc_catalogues` keep versions pinned by
+unfinished checkpoints, and writes trim history in batches. The pin scan only
+reads: in a write it runs between `Upload` and `HeadUpload`, in GC between
+`GcList` and `GcBarrier`. Neither root CAS nor its order changed, so a stale scan
+still loses at the barrier when the same catalogue moved. More history stays
+referenced than before, which only shrinks the set GC may delete. In `resume`,
+only the handling of malformed documents changed. Which versions are pruned
+stays outside the model; `blob-core --test checkpoint_pins` covers it. A
+checkpoint saved in another namespace during a scan can miss its protection.
+
+On Linux with TLC 1.7.4 and Rust 1.100.1, all four configurations matched the
+counts below, all 17 model faults fired, both Rust fault patches failed their
+target tests, and the 11 regenerated Local and catalogue traces replayed. The
+S3 traces were not regenerated; the S3 backend did not change.
+
 ## Bounds and results
 
 | Configuration | Bounds | States / depth |
@@ -204,7 +221,7 @@ conditional-write implementation. Traces cover their recorded schedules only.
 
 Not covered: migration, recovery-checkpoint completeness, authenticated-record
 identity comparison, malformed storage, multiple GC cycles, pruning retained
-history, policy changes, namespace creation, cache loss, administrative backup
+history and checkpoint pins, policy changes, namespace creation, cache loss, administrative backup
 acceptance, cryptographic security, or provider internals. Focused Rust and CLI
 tests cover migration/recovery, index identity, policy races and delayed reads.
 Explicit backup acceptance intentionally resets local floors. A lost reply can
@@ -238,7 +255,7 @@ the prior redundant retries; 32 local updates now publish without CAS conflicts.
 
 ```text
 covered:
-  - crates/blob-core/src/catalogue.rs 2d04d7e0f577
+  - crates/blob-core/src/catalogue.rs 76dea4564b9f
     > fn next_revision(
     > fn observe_revision(
     > async fn commit_catalogue(
@@ -286,7 +303,7 @@ covered:
   - crates/blob-backend/src/s3.rs a8fa3e59d111
     > async fn put(&self,
     > async fn delete(&self,
-  - crates/lockerd/src/service.rs 6e69a1ec6d68
+  - crates/lockerd/src/service.rs e46cd73f5856
     > let if_version = p
     > async fn resume(&self,
   - Cargo.toml a2adb9d4f306

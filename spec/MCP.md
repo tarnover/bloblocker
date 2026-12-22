@@ -82,7 +82,7 @@ Output:
 }
 ```
 
-`source` handling: canonicalize, reject symlinks that escape allowed roots, reject anything not a regular file. Allowed roots = MCP process cwd plus `config.toml: mcp.allowed_roots`.
+`source` handling: canonicalize, reject symlinks that escape allowed roots, reject anything not a regular file. Allowed roots = MCP process cwd plus `config.toml: mcp.allowed_roots`. The cwd is not an allowed root when it is the filesystem root, the user's home directory or a parent of it; some clients start servers there. Add directories to `mcp.allowed_roots` in that case. The locker's own directory is never readable or writable through `source` or `save_to`, even inside an allowed root.
 
 ## `blob_get`
 
@@ -252,6 +252,8 @@ Output without `task`:
                      "next_action": "...", "updated_at": "...", "written_by": "claude-code", "version": 2 } ] }
 ```
 
+Objects with the checkpoint content type that are not usable checkpoints are left out of `checkpoints`. If any were found, up to ten are reported in `unreadable` as `{uri, name, version, written_by}`. Invalid JSON or non-object content also returns `invalid_argument` when loaded by `task`.
+
 Output with `task`:
 ```json
 {
@@ -266,7 +268,7 @@ Output with `task`:
 
 Artifacts are stat-ed, not fetched, so resume stays small. Returned artifact metadata (including URI, version, size, hash and author) describes the referenced version, even when a newer version exists. The agent then calls `blob_get` with the returned versioned URI for what it needs. A pruned, expired or deleted version reports `exists: false`; a reader lacking artifact scope also receives `accessible: false`. Resume never substitutes a newer version for an unavailable pinned reference.
 
-Older checkpoints with unversioned references remain readable: their references resolve to the current version when resumed, and returned artifact metadata includes that versioned URI. Saving a new checkpoint pins those references. Pinning does not extend retention or prevent deletion; it identifies evidence, rather than guaranteeing its availability forever.
+Older checkpoints with unversioned references remain readable: their references resolve to the current version when resumed, and returned artifact metadata includes that versioned URI. Saving a new checkpoint pins those references. The current version of a checkpoint protects its pinned versions from `max_versions` pruning until its status is `done` or `abandoned`. Pinning does not prevent deletion or expiry, does not cover earlier versions of the checkpoint, and does not bring back versions already pruned. A version pruned while the checkpoint is being saved can still be lost; resume then reports `exists: false`. Every client that writes to the locker must run v0.2.2 or later, because older clients prune without checking pins.
 
 ## Checkpoint document format (`application/vnd.blob.checkpoint+json`)
 

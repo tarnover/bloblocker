@@ -34,12 +34,16 @@ pub fn credential_entry(locker_id: &str) -> keyring::Result<keyring::Entry> {
     #[cfg(not(windows))]
     keyring::Entry::new("blob.locker", locker_id)
 }
+/// The user's own home directory, independent of BLOB_HOME.
+pub fn user_home() -> Option<PathBuf> {
+    directories::BaseDirs::new().map(|d| d.home_dir().to_owned())
+}
 pub fn home() -> Result<PathBuf> {
     if let Some(p) = std::env::var_os("BLOB_HOME") {
         return std::path::absolute(p).map_err(|_| Error::invalid("Invalid BLOB_HOME"));
     }
-    directories::BaseDirs::new()
-        .map(|d| d.home_dir().join(".blob"))
+    user_home()
+        .map(|home| home.join(".blob"))
         .ok_or_else(|| Error::invalid("Cannot locate home directory; set BLOB_HOME"))
 }
 #[cfg(windows)]

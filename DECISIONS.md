@@ -26,7 +26,9 @@ offline synchronization or key rotation.
 - Batch validation shares fresh namespace metadata, reads up to eight heads
   concurrently and uses per-object locks with short SQLite transactions.
   Batches are not atomic snapshots across objects.
-- Checkpoints pin artifact versions without extending retention or permissions.
+- Unfinished checkpoints keep their pinned versions past `max_versions`, but do
+  not extend permissions or prevent deletion and expiry. If pins cannot be read,
+  pruning waits. Writes trim history at every tenth of the limit; GC trims the rest.
 
 ## Keys and access
 

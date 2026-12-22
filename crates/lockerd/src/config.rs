@@ -80,10 +80,27 @@ impl Config {
         )
     }
 }
+/// Atomically create or replace `path` with a private file.
 pub fn private_write(path: &Path, bytes: &[u8]) -> Result<()> {
-    let parent = path.parent().ok_or_else(Error::internal)?;
-    // Client configs may be in an existing shared parent (even the home directory).
-    if !cfg!(windows) || !parent.exists() {
+    write_file(path, bytes, true)
+}
+/// Like `private_write`, but never replaces an existing file.
+pub fn private_write_new(path: &Path, bytes: &[u8]) -> Result<()> {
+    write_file(path, bytes, false)
+}
+fn write_file(path: &Path, bytes: &[u8], replace: bool) -> Result<()> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| Error::invalid("Path must name a file"))?;
+    // A bare file name has an empty parent: the current directory.
+    let parent = if parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        parent
+    };
+    // Files may go into an existing shared parent (even the home directory).
+    // Only restrict directories created here, never one that already exists.
+    if !parent.exists() {
         blob_backend::private_dir(parent).map_err(|_| Error::internal())?;
     }
     #[cfg(windows)]
@@ -92,9 +109,19 @@ pub fn private_write(path: &Path, bytes: &[u8]) -> Result<()> {
     blob_backend::private_file(f.path()).map_err(|_| Error::internal())?;
     f.write_all(bytes).map_err(|_| Error::internal())?;
     f.as_file().sync_all().map_err(|_| Error::internal())?;
-    f.persist(path).map_err(|_| Error::internal())?;
-    blob_fs::sync_directory(parent).map_err(|_| Error::internal())?;
-    Ok(())
+    let saved = if replace {
+        f.persist(path)
+    } else {
+        f.persist_noclobber(path)
+    };
+    saved.map_err(|e| {
+        if !replace && e.error.kind() == std::io::ErrorKind::AlreadyExists {
+            Error::invalid("Output file already exists")
+        } else {
+            Error::internal()
+        }
+    })?;
+    blob_fs::sync_directory(parent).map_err(|_| Error::internal())
 }
 pub fn env_master() -> Result<Option<Secret>> {
     std::env::var("BLOB_MASTER_SECRET")
@@ -266,5 +293,39 @@ pub fn cleanup_legacy_admin() {
         eprintln!(
             "Legacy admin.token cleanup is incomplete; retry daemon startup after fixing file permissions."
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn writes_restrict_only_directories_they_create() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let temp = tempfile::tempdir().unwrap();
+        let shared = temp.path().join("home");
+        std::fs::create_dir(&shared).unwrap();
+        std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o755)).unwrap();
+        private_write(&shared.join("client.json"), b"{}").unwrap();
+        assert_eq!(mode(&shared), 0o755);
+        assert_eq!(mode(&shared.join("client.json")), 0o600);
+        private_write(&shared.join("new/client.json"), b"{}").unwrap();
+        assert_eq!(mode(&shared.join("new")), 0o700);
+        assert_eq!(mode(&shared), 0o755);
+    }
+    #[test]
+    fn new_files_never_replace_existing_ones() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("report.md");
+        private_write_new(&path, b"first").unwrap();
+        let error = private_write_new(&path, b"second").unwrap_err();
+        assert_eq!(error.code, "invalid_argument");
+        assert_eq!(std::fs::read(&path).unwrap(), b"first");
+        private_write(&path, b"third").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"third");
+        // A failed write leaves no temporary file behind.
+        assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
     }
 }
