@@ -89,7 +89,6 @@ h1 > span { color: var(--accent-text); }
 .mini-lock { display: block; width: 20px; height: 20px; flex-shrink: 0; }
 .compatibility { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding-block: 26px; border-block: 1px solid var(--subtle); font-weight: 600; font-size: 18px; }
 .compatibility-label { font: 400 12px/1.6 var(--mono); color: var(--muted); letter-spacing: .06em; }
-.compatibility small { color: var(--muted); font-size: 12px; font-weight: 400; }
 section:not(.hero) { padding-block: 104px 0; }
 h2 { margin: 0; font-size: clamp(34px, 3.7vw, 50px); font-weight: 900; line-height: 1.08; letter-spacing: -.04em; }
 h3 { font-weight: 800; }
