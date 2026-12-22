@@ -4,11 +4,23 @@ Blob keeps encrypted, versioned state between agents. Symbiont is an AI agent
 runtime. It authorizes tool calls, enforces approvals and sandbox policy, and
 records protected run journals.
 
-Requires Blob v0.2.0 or later and a Symbiont source build containing
-[the Blob broker](https://github.com/ThirdKeyAI/Symbiont/commit/6cd12b1213c2bbb5dc125ae313448db7c682225a)
-(merged into `main`; absent from Symbiont v3.0.1). Governed handoffs run on
-Linux and macOS. Windows supports Blob's connector and local named-pipe transport;
-Symbiont's governed broker is Unix-only.
+Requires Blob v0.2.0 or later and
+[Symbiont v3.0.2 or later](https://github.com/ThirdKeyAI/Symbiont/releases/tag/v3.0.2).
+Governed handoffs run on Linux and macOS. Symbiont's protected journals are
+unavailable on Windows.
+
+## Install Symbiont
+
+With a Rust toolchain installed, install the published CLI from crates.io:
+
+```sh
+cargo install symbi --version 3.0.2 --locked
+symbi --version
+```
+
+Run Symbiont and Blob's daemon under the same OS account. See Symbiont's
+[platform setup](https://github.com/ThirdKeyAI/Symbiont/blob/v3.0.2/README.md#install-the-cli)
+for sandbox requirements; macOS uses Docker.
 
 ## Connect a project
 

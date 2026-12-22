@@ -238,8 +238,8 @@ it in your home directory or the filesystem root.
 
 Blob v0.2.0 adds `blob connect symbiont` for scoped project connections.
 Symbiont controls tool policy, approvals and execution; Blob stores shared state.
-Follow the [pairing guide](spec/SYMBIONT.md) for the required Symbiont source build,
-project setup and a governed handoff on Linux or macOS.
+Use Symbiont v3.0.2 or later on Linux or macOS. Follow the
+[pairing guide](spec/SYMBIONT.md) for installation, project setup and a governed handoff.
 
 Do not mount a live locker or its credentials into a sandbox to make stdio setup work.
 

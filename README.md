@@ -56,8 +56,8 @@ Coding agents support the optional handoff skill. See [installer options](QUICKS
 for `--client`, `--skill` and `--no-skill`. Native Pi setup and Cursor skill
 installation require Blob v0.2.1 or later.
 Blob v0.2.0 adds `blob connect symbiont` for scoped project connections.
-[Pair with Symbiont](spec/SYMBIONT.md) for tool policy and protected run journals;
-its broker currently requires a source build on Linux or macOS.
+[Pair with Symbiont](spec/SYMBIONT.md) for tool policy and protected run journals.
+Use Symbiont v3.0.2 or later on Linux or macOS.
 
 On Windows, install the MSI and open **Set up Blob** from Start. It includes the
 required runtime and adds `blob` to your user PATH.
