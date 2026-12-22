@@ -252,7 +252,7 @@ Output without `task`:
                      "next_action": "...", "updated_at": "...", "written_by": "claude-code", "version": 2 } ] }
 ```
 
-Objects with the checkpoint content type that are not usable checkpoints are left out of `checkpoints`. If any were found, up to ten are reported in `unreadable` as `{uri, name, version, written_by}`. Loading one by `task` returns `invalid_argument`.
+Objects with the checkpoint content type that are not usable checkpoints are left out of `checkpoints`. If any were found, up to ten are reported in `unreadable` as `{uri, name, version, written_by}`. Invalid JSON or non-object content also returns `invalid_argument` when loaded by `task`.
 
 Output with `task`:
 ```json
