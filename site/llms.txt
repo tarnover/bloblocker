@@ -13,7 +13,7 @@ Pi (v0.99.0+), Google Antigravity and Symbiont. Blob v0.2.1 adds native Pi setup
 and Cursor skill installation. Guided setup offers optional handoff skills;
 use `--skill` or `--no-skill` with the shell installer to choose ahead of time.
 Blob v0.2.0 adds `blob connect symbiont`; governed handoffs require
-Linux/macOS and a compatible Symbiont source build. See the pairing guide for
+Linux/macOS and Symbiont v3.0.2 or later. See the pairing guide for
 setup, tool policy and SchemaPin verification.
 
 ## Getting started
@@ -22,7 +22,7 @@ setup, tool policy and SchemaPin verification.
 - [User guide and prompt recipes](https://blob.locker/docs/): First note, agent handoffs, research, shared guidelines, decision logs and parallel sessions.
 - [Quickstart](https://blob.locker/docs/quickstart/): Install, connect apps, try a webhook incident handoff or check your connection.
 - [Installer options](https://blob.locker/docs/quickstart/#install-options): Select clients, add or skip handoff skills and choose install-only setup.
-- [Pair with Symbiont](https://blob.locker/docs/symbiont/): Required builds, project configuration, scoped CI tokens and governed handoffs.
+- [Pair with Symbiont](https://blob.locker/docs/symbiont/): Required versions, installation, scoped CI tokens and governed handoffs.
 - [Inspect saved work](https://blob.locker/docs/inspection/): Local activity logs, retained version diffs and garbage collection.
 - [Signed installation](https://blob.locker/docs/signed-releases/): Linux/macOS installer, Windows MSI, release verification and upgrades.
 - [Google Antigravity setup](https://blob.locker/docs/quickstart/#google-antigravity): Native connection, handoff skill and manual setup.

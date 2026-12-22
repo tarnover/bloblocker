@@ -31,7 +31,7 @@ names for the five tools below.
 
 For Symbiont, use `blob connect symbiont` in the project and follow the
 [pairing guide](https://blob.locker/docs/symbiont/). Its governed broker requires
-Linux/macOS and a compatible Symbiont source build. Use inline `content` and
+Linux/macOS and Symbiont v3.0.2 or later. Use inline `content` and
 explicit checkpoint context with `auto_context: false`; file paths are unavailable.
 
 Choose access with `--scope`, for example `--scope projects/demo:rw
