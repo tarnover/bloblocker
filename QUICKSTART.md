@@ -75,7 +75,7 @@ Blob v0.2.1 or later.
 | `--client CLIENT` | Choose an app; repeat to connect several. |
 | `--skill` | Install handoff skills for supported selected apps without asking. |
 | `--no-skill` | Connect apps without installing or updating skills. |
-| `--version VERSION` | Choose a published release; defaults to `v0.2.1`. |
+| `--version VERSION` | Choose a published release; defaults to `v0.2.2`. |
 | `--prefix PATH` | Install under `PATH/bin`; defaults to `~/.local/bin`. |
 | `--no-setup` | Install only; skip locker and app setup. Cannot be combined with `--client`. |
 | `--no-modify-path` | Leave shell startup files unchanged. |

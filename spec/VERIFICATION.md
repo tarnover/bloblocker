@@ -2,9 +2,9 @@
 
 ## Published release
 
-[v0.2.1](https://github.com/tarnover/bloblocker/releases/tag/v0.2.1)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/50923328251)
-at `f4dbb047db3b4c46d8749e75bdc3f962fb879dd8` on 2026-12-21 UTC.
+[v0.2.2](https://github.com/tarnover/bloblocker/releases/tag/v0.2.2)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/51113144964)
+at `51a9ea30b3f85c5828ccd3cfd16541a70f1134fe` on 2026-12-22 UTC.
 
 | Check | Result |
 |---|---|
@@ -16,7 +16,7 @@ at `f4dbb047db3b4c46d8749e75bdc3f962fb879dd8` on 2026-12-21 UTC.
 | Dependencies | Audit and license checks pass without waivers |
 | Windows MSI | Install, optional skills, upgrade, repair, downgrade rejection and uninstall pass |
 | Signed manifest | Exact tag identity and all 19 payload hashes verified |
-| Downloaded Linux CLI | Signed installation, first-use setup, client connections, Cursor/Pi handoffs and CLI/MCP recovery pass |
+| Downloaded Linux CLI | Signed installation, first-use setup, client connections, file protection, worktrees and CLI/MCP recovery pass |
 
 The Windows ZIP includes its required Visual C++ runtime DLLs.
 
@@ -27,7 +27,7 @@ preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
 Verified `SHA256SUMS` fingerprint:
 
 ```text
-552d18ca04cbd769dce6820acd8caf4b0d5e3c6051ca54267f45aef583f4eff3
+dcb36cff5e90ad1d5b0fed270eb44c15e976af5d17347231191d01c286392d12
 ```
 
 Earlier native acceptance used signed rc.3.
