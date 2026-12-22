@@ -13,6 +13,8 @@ class SimulatedCrash(Exception):
 class Receiver:
     def __init__(self, path, faults=True):
         self.db = sqlite3.connect(path)
+        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.execute('PRAGMA synchronous=FULL')
         self.faults = faults
         self.db.executescript('''
           CREATE TABLE IF NOT EXISTS receipts (

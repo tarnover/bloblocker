@@ -42,5 +42,6 @@
   "transcript": "handoff-transcript.txt",
   "fixture": "examples/fixtures/relay",
   "solution": "examples/solutions/relay.patch",
-  "scope": "Synthetic offline receiver simulation; not a throughput benchmark or a guarantee for arbitrary HTTP endpoints."
+  "scope": "Synthetic offline receiver simulation; not a throughput benchmark or a guarantee for arbitrary HTTP endpoints.",
+  "fixture_notes": "The published fixture uses SQLite WAL with FULL synchronous commits to reduce journal-file churn; incident inputs and verified outcomes match the recording."
 }

@@ -5,6 +5,9 @@ import sqlite3
 class Outbox:
     def __init__(self, path):
         self.db = sqlite3.connect(path)
+        # Avoid journal-file churn on Windows while retaining durable commits.
+        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.execute('PRAGMA synchronous=FULL')
         self.db.row_factory = sqlite3.Row
         self.db.execute('''CREATE TABLE IF NOT EXISTS events (
             tenant TEXT, event_id TEXT, state TEXT DEFAULT 'pending',

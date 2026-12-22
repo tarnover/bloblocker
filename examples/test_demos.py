@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from demos import ROOT, prepare, git, replay, tests
+from demos import ROOT, prepare, setup, git, replay, tests
 
 
 class PreparedExercises(unittest.TestCase):
@@ -25,11 +25,11 @@ class PreparedExercises(unittest.TestCase):
             control, _ = replay(app, '--no-faults', '--no-restart')
             self.assertEqual(control['missing'], 1600)
             solution = str(ROOT / 'solutions' / 'relay.patch')
-            git(app, 'apply', '--include=test_relay.py', solution)
+            git(app, 'apply', '--ignore-space-change', '--include=test_relay.py', solution)
             ok, output = tests(app, expected=21)
             self.assertFalse(ok)
             self.assertIn('failures=7', output)
-            git(app, 'apply', '--exclude=test_relay.py', solution)
+            git(app, 'apply', '--ignore-space-change', '--exclude=test_relay.py', solution)
             self.assertTrue(tests(app, expected=21)[0])
             after, _ = replay(app)
             self.assertEqual((after['received_unique'], after['missing'], after['duplicates']),
@@ -38,6 +38,15 @@ class PreparedExercises(unittest.TestCase):
             self.assertEqual(after['worker_restarts'], 1)
             self.assertGreater(after['endpoint_outcomes']['503'], 0)
             self.assertGreater(after['endpoint_outcomes']['accepted_then_timeout'], 0)
+
+    def test_solution_accepts_windows_line_endings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = setup(Path(folder), 'handoff')
+            for path in app.glob('*.py'):
+                path.write_bytes(path.read_text(encoding='utf-8').replace('\n', '\r\n').encode('utf-8'))
+            patch = Path(folder) / 'solution.patch'
+            patch.write_bytes((ROOT / 'solutions' / 'relay.patch').read_text(encoding='utf-8').encode('utf-8'))
+            git(app, 'apply', '--check', '--ignore-space-change', str(patch))
 
     def test_worktrees_remain_clean_and_mergeable(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -40,9 +40,9 @@ def fixture_digest(scenario):
     return hashlib.sha256(source).hexdigest()
 
 
-def command(args, cwd=None, env=None, codes=(0,)):
+def command(args, cwd=None, env=None, codes=(0,), timeout=45):
     result = subprocess.run([str(a) for a in args], cwd=cwd, env=env, text=True,
-                            capture_output=True, encoding='utf-8', timeout=45)
+                            capture_output=True, encoding='utf-8', timeout=timeout)
     require(result.returncode in codes, f'{Path(str(args[0])).name} failed (exit {result.returncode}).')
     return result
 
@@ -85,7 +85,9 @@ def setup(root, scenario):
 
 
 def tests(repo, expected=7):
-    result = command([sys.executable, '-m', 'unittest', '-v'], cwd=repo, codes=(0, 1))
+    # Full replay tests perform durable SQLite writes; Windows CI disks need longer.
+    result = command([sys.executable, '-m', 'unittest', '-v'], cwd=repo,
+                     codes=(0, 1), timeout=300)
     output = result.stdout + result.stderr
     require(f'Ran {expected} tests' in output, 'The fixture test suite did not complete.')
     return result.returncode == 0, output
@@ -202,7 +204,7 @@ class Demo:
 
 def replay(repo, *options):
     result = command([sys.executable, 'incident.py', '--events', '2400', *options],
-                     cwd=repo, codes=(0, 1))
+                     cwd=repo, codes=(0, 1), timeout=300)
     output = result.stdout
     return json.loads(output[output.index('{'):output.rindex('}') + 1]), output
 
@@ -238,7 +240,7 @@ def handoff(demo, repo):
         demo.step('Fresh session B', 'Read the pinned investigation', contents[0],
                   'A newer note exists, but this handoff reads the revision it referenced.')
         # Development check only: live users ask their own agent to implement the fix.
-        git(repo, 'apply', str(ROOT / 'solutions' / 'relay.patch'))
+        git(repo, 'apply', '--ignore-space-change', str(ROOT / 'solutions' / 'relay.patch'))
         ok, output = tests(repo, expected=21)
         after, replay_output = replay(repo)
         require(ok and after['received_unique'] == 2400 and after['missing'] == after['duplicates'] == 0,
