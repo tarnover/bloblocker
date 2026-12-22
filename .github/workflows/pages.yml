@@ -3,9 +3,9 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['examples/**', 'scripts/demo_pages.py', 'site/**', 'docs-theme/**', 'zensical.toml', 'requirements-docs.txt', 'QUICKSTART.md', 'agent-guide.md', 'SECURITY.md', 'spec/**', 'skills/blob/SKILL.md', 'scripts/site_docs.py', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', 'scripts/test-setup.py', 'scripts/test-signed-release.py', 'scripts/check-setup-release.py', '.github/workflows/setup.yml', '.github/workflows/pages.yml']
+    paths: ['examples/**', 'scripts/demo_pages.py', 'site/**', 'docs-theme/**', 'zensical.toml', 'requirements-docs.txt', 'QUICKSTART.md', 'agent-guide.md', 'SECURITY.md', 'spec/**', 'skills/blob/SKILL.md', 'scripts/site_docs.py', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['examples/**', 'scripts/demo_pages.py', 'site/**', 'docs-theme/**', 'zensical.toml', 'requirements-docs.txt', 'QUICKSTART.md', 'agent-guide.md', 'SECURITY.md', 'spec/**', 'skills/blob/SKILL.md', 'scripts/site_docs.py', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', 'scripts/test-setup.py', 'scripts/test-signed-release.py', 'scripts/check-setup-release.py', '.github/workflows/setup.yml', '.github/workflows/pages.yml']
+    paths: ['examples/**', 'scripts/demo_pages.py', 'site/**', 'docs-theme/**', 'zensical.toml', 'requirements-docs.txt', 'QUICKSTART.md', 'agent-guide.md', 'SECURITY.md', 'spec/**', 'skills/blob/SKILL.md', 'scripts/site_docs.py', 'scripts/build-site.py', 'scripts/check-site.py', 'scripts/install-github-release.sh', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -16,8 +16,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  installer:
-    uses: ./.github/workflows/setup.yml
   build:
     runs-on: ubuntu-latest
     permissions:
@@ -55,7 +53,7 @@ jobs:
           if-no-files-found: error
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [build, installer]
+    needs: [build]
     runs-on: ubuntu-latest
     permissions:
       pages: write

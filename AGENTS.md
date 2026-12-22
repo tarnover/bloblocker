@@ -32,7 +32,8 @@ This file guides changes to this repository.
   Windows CI checks MSI setup, upgrade, repair and uninstall with disposable lockers.
 - For website changes, build and check the generated site, then inspect the
   changed layout on desktop and mobile. Keep the hosted installer identical to
-  its tested source.
+  its tested source. Website deployment runs independently on Linux; native
+  installer checks run separately when installer files change.
 - When changing behavior covered by `formal/`, recheck the relevant model and
   update its `VERIFY.md` evidence. State exactly which checks ran.
 
