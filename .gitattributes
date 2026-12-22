@@ -1,0 +1,2 @@
+# Unified diffs need the space prefix on blank context lines.
+examples/solutions/*.patch text eol=lf whitespace=-blank-at-eol

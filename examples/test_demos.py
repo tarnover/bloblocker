@@ -45,8 +45,11 @@ class PreparedExercises(unittest.TestCase):
             for path in app.glob('*.py'):
                 path.write_bytes(path.read_text(encoding='utf-8').replace('\n', '\r\n').encode('utf-8'))
             patch = Path(folder) / 'solution.patch'
-            patch.write_bytes((ROOT / 'solutions' / 'relay.patch').read_text(encoding='utf-8').encode('utf-8'))
-            git(app, 'apply', '--check', '--ignore-space-change', str(patch))
+            source = (ROOT / 'solutions' / 'relay.patch').read_text(encoding='utf-8')
+            for ending in ('\n', '\r\n'):
+                with self.subTest(patch_line_ending=repr(ending)):
+                    patch.write_bytes(source.replace('\n', ending).encode('utf-8'))
+                    git(app, 'apply', '--check', '--ignore-space-change', str(patch))
 
     def test_worktrees_remain_clean_and_mergeable(self):
         with tempfile.TemporaryDirectory() as folder:

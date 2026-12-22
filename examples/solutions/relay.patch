@@ -6,8 +6,8 @@ index aacbf4d..159ef4d 100644
  """Delivery worker and a deterministic local merchant endpoint simulator."""
  import sqlite3
 +from urllib.parse import quote
-
-
+ 
+ 
  class Retryable(Exception):
 @@ -45,7 +46,8 @@ class Receiver:
  def deliver_batch(outbox, receiver, now, crash_after=None):
@@ -25,7 +25,7 @@ index 9ed9641..efed3da 100644
 +++ b/outbox.py
 @@ -30,8 +30,9 @@ class Outbox:
          return [dict(row, attempts=row['attempts'] + 1) for row in rows]
-
+ 
      def acknowledge(self, row):
 -        self.db.execute("UPDATE events SET state='delivered' WHERE event_id=?",
 -                        (row['event_id'],))
@@ -33,7 +33,7 @@ index 9ed9641..efed3da 100644
 +            WHERE tenant=? AND event_id=?''',
 +            (row['tenant'], row['event_id']))
          self.db.commit()
-
+ 
      def retry(self, row, now):
 diff --git a/test_relay.py b/test_relay.py
 index 12f615b..e9d14b5 100644
@@ -42,7 +42,7 @@ index 12f615b..e9d14b5 100644
 @@ -57,6 +57,15 @@ class OutboxTests(unittest.TestCase):
          self.queue.acknowledge(self.queue.claim(0)[0])
          self.assertEqual(self.queue.claim(99), [])
-
+ 
 +    def test_ack_is_scoped_to_tenant(self):
 +        for tenant in ('north', 'south'):
 +            self.queue.enqueue(tenant, 'order-0001')
@@ -57,8 +57,8 @@ index 12f615b..e9d14b5 100644
          self.queue.close()
 @@ -94,6 +103,53 @@ class ReceiverTests(unittest.TestCase):
          self.assertEqual(self.receiver.db.execute('SELECT count(*) FROM receipts').fetchone()[0], 1)
-
-
+ 
+ 
 +class DeliveryTests(unittest.TestCase):
 +    def setUp(self):
 +        self.temp = tempfile.TemporaryDirectory()
@@ -112,7 +112,7 @@ index 12f615b..e9d14b5 100644
 @@ -106,6 +162,17 @@ class IncidentTests(unittest.TestCase):
      def test_queue_eventually_drains(self):
          self.assertEqual(replay(120)['queue_marked_delivered'], 120)
-
+ 
 +    def test_full_recovery_with_faults_and_restart(self):
 +        result = replay(2400, faults=True, restart=True)
 +        self.assertEqual(result['worker_restarts'], 1)
@@ -124,6 +124,6 @@ index 12f615b..e9d14b5 100644
 +        self.assertEqual(result['missing'], 0)
 +        self.assertEqual(result['duplicates'], 0)
 +
-
+ 
  if __name__ == '__main__':
      unittest.main()
