@@ -231,7 +231,8 @@ See Google's [MCP guide](https://antigravity.google/docs/mcp/) and
 [skill discovery guide](https://antigravity.google/docs/customization-discovery/).
 For file uploads, downloads and automatic Git context across repositories, add
 the needed repository/worktree paths to `mcp.allowed_roots` in Blob's `config.toml`.
-The MCP server's working directory is already allowed.
+The MCP server's working directory is already allowed, unless the client starts
+it in your home directory or the filesystem root.
 
 ### Symbiont
 

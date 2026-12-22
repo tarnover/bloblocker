@@ -3,7 +3,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 use blob_ipc::{Error, Result};
 use rmcp::{ErrorData, RoleServer, ServerHandler, ServiceExt, model::*, service::RequestContext};
 use serde_json::{Value, json};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 mod git_context;
 pub fn tools() -> Vec<Tool> {
     blob_ipc::signed_tools()
@@ -13,15 +13,30 @@ pub fn tools() -> Vec<Tool> {
 }
 pub struct Server {
     token: Option<zeroize::Zeroizing<String>>,
+    /// Base for relative paths and automatic checkpoint context.
+    cwd: PathBuf,
+    /// Directories that tools may read from and write to. Can be empty.
     roots: Vec<PathBuf>,
+    /// The locker's own files, which no allowed root exposes.
+    locker: Option<PathBuf>,
+}
+/// Whether the working directory may be an allowed root by itself. Some clients
+/// start servers in `/` or the home directory, which would expose every file
+/// the user can read. Such directories need an explicit `mcp.allowed_roots`.
+fn project_directory(cwd: &Path, user_home: Option<&Path>) -> bool {
+    cwd.parent().is_some() && user_home.is_none_or(|home| !home.starts_with(cwd))
 }
 impl Server {
     pub fn new() -> Result<Self> {
-        let mut roots = vec![
-            std::fs::canonicalize(std::env::current_dir().map_err(|_| Error::internal())?)
-                .map_err(|_| Error::internal())?,
-        ];
-        if let Ok(text) = std::fs::read_to_string(blob_client::home()?.join("config.toml"))
+        let cwd = std::fs::canonicalize(std::env::current_dir().map_err(|_| Error::internal())?)
+            .map_err(|_| Error::internal())?;
+        let user_home = blob_client::user_home().and_then(|p| std::fs::canonicalize(p).ok());
+        let mut roots = vec![];
+        if project_directory(&cwd, user_home.as_deref()) {
+            roots.push(cwd.clone());
+        }
+        let locker = blob_client::home()?;
+        if let Ok(text) = std::fs::read_to_string(locker.join("config.toml"))
             && let Ok(config) = text.parse::<toml::Value>()
             && let Some(allowed) = config
                 .get("mcp")
@@ -39,7 +54,9 @@ impl Server {
             token: std::env::var("BLOB_TOKEN")
                 .ok()
                 .map(zeroize::Zeroizing::new),
+            cwd,
             roots,
+            locker: std::fs::canonicalize(locker).ok(),
         })
     }
     fn token(&self) -> Result<&str> {
@@ -54,13 +71,23 @@ impl Server {
                 )
             })
     }
-    fn confined(&self, path: &std::path::Path) -> Result<(blob_fs::Root, PathBuf)> {
+    fn outside_roots(&self) -> Error {
+        Error::new(
+            "forbidden",
+            if self.roots.is_empty() {
+                "No allowed roots: this server was started in the home or filesystem root directory. Start it in a project or add directories to mcp.allowed_roots in Blob's config.toml"
+            } else {
+                "Path escapes allowed roots"
+            },
+        )
+    }
+    fn confined(&self, path: &Path) -> Result<(blob_fs::Root, PathBuf)> {
         let root = self
             .roots
             .iter()
             .filter(|root| path.starts_with(root))
             .max_by_key(|root| root.components().count())
-            .ok_or_else(|| Error::new("forbidden", "Path escapes allowed roots"))?;
+            .ok_or_else(|| self.outside_roots())?;
         let relative = path
             .strip_prefix(root)
             .map_err(|_| Error::internal())?
@@ -71,11 +98,7 @@ impl Server {
     }
     fn path(&self, path: &str, write: bool) -> Result<PathBuf> {
         let p = PathBuf::from(path);
-        let p = if p.is_absolute() {
-            p
-        } else {
-            self.roots[0].join(p)
-        };
+        let p = if p.is_absolute() { p } else { self.cwd.join(p) };
         if p.components()
             .any(|c| matches!(c, std::path::Component::ParentDir))
         {
@@ -100,7 +123,7 @@ impl Server {
                         .find(|root| **root == canonical)
                         .map(|root| (ancestor, root))
                 })
-                .ok_or_else(|| Error::new("forbidden", "Path escapes allowed roots"))?;
+                .ok_or_else(|| self.outside_roots())?;
             root.join(p.strip_prefix(alias).map_err(|_| Error::internal())?)
         } else {
             p
@@ -111,7 +134,7 @@ impl Server {
                 .iter()
                 .filter(|root| p.starts_with(root))
                 .max_by_key(|root| root.components().count())
-                .ok_or_else(|| Error::new("forbidden", "Path escapes allowed roots"))?;
+                .ok_or_else(|| self.outside_roots())?;
             blob_fs::validate_output(p.strip_prefix(root).map_err(|_| Error::internal())?)
                 .map_err(|_| {
                     Error::new(
@@ -134,7 +157,17 @@ impl Server {
             std::fs::canonicalize(&p).map_err(|_| Error::invalid("File not found"))?
         };
         if !self.roots.iter().any(|r| resolved.starts_with(r)) {
-            return Err(Error::new("forbidden", "Path escapes allowed roots"));
+            return Err(self.outside_roots());
+        }
+        if self
+            .locker
+            .as_ref()
+            .is_some_and(|locker| resolved.starts_with(locker))
+        {
+            return Err(Error::new(
+                "forbidden",
+                "The locker's own files are not available to tools",
+            ));
         }
         if !write
             && !std::fs::metadata(&resolved)
@@ -172,15 +205,15 @@ impl Server {
             .as_object_mut()
             .ok_or_else(|| Error::invalid("context must be an object"))?;
         let cwd = match context.get("cwd") {
-            None => self.roots[0].clone(),
+            None => self.cwd.clone(),
             Some(value) => {
                 let path = value
                     .as_str()
                     .ok_or_else(|| Error::invalid("context.cwd must be a string"))?;
-                let path = std::fs::canonicalize(self.roots[0].join(path))
+                let path = std::fs::canonicalize(self.cwd.join(path))
                     .map_err(|_| Error::invalid("context.cwd must be an existing directory"))?;
                 if !self.roots.iter().any(|root| path.starts_with(root)) {
-                    return Err(Error::new("forbidden", "context.cwd escapes allowed roots"));
+                    return Err(self.outside_roots());
                 }
                 if !path.is_dir() {
                     return Err(Error::invalid("context.cwd must be a directory"));
@@ -341,6 +374,67 @@ pub async fn run() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn server(root: &Path) -> Server {
+        Server {
+            token: None,
+            cwd: root.into(),
+            roots: vec![root.into()],
+            locker: None,
+        }
+    }
+    #[test]
+    fn broad_working_directories_are_not_allowed_roots() {
+        let temp = tempfile::tempdir().unwrap();
+        let home = std::fs::canonicalize(temp.path()).unwrap().join("user");
+        let root = home.ancestors().last().unwrap();
+        for broad in [root, home.parent().unwrap(), &home] {
+            assert!(!project_directory(broad, Some(&home)), "{broad:?}");
+        }
+        assert!(!project_directory(root, None));
+        assert!(project_directory(&home.join("project"), Some(&home)));
+        assert!(project_directory(&root.join("workspace"), Some(&home)));
+    }
+    #[test]
+    fn no_roots_refuses_files_and_explains_the_fix() {
+        let temp = tempfile::tempdir().unwrap();
+        let cwd = std::fs::canonicalize(temp.path()).unwrap();
+        std::fs::write(cwd.join("secret"), "secret").unwrap();
+        let s = Server {
+            roots: vec![],
+            ..server(&cwd)
+        };
+        for (path, write) in [("secret", false), ("new", true)] {
+            for path in [PathBuf::from(path), cwd.join(path)] {
+                let error = s.path(path.to_str().unwrap(), write).unwrap_err();
+                assert_eq!(error.code, "forbidden");
+                assert!(error.to_string().contains("mcp.allowed_roots"));
+            }
+        }
+    }
+    #[test]
+    fn allowed_roots_never_expose_the_locker() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(temp.path()).unwrap();
+        let locker = root.join("locker");
+        std::fs::create_dir(&locker).unwrap();
+        std::fs::write(locker.join("master.key"), "secret").unwrap();
+        std::fs::write(root.join("notes"), "notes").unwrap();
+        let s = Server {
+            locker: Some(locker),
+            ..server(&root)
+        };
+        assert!(s.path("notes", false).is_ok());
+        assert_eq!(
+            s.path("locker/master.key", false).unwrap_err().code,
+            "forbidden"
+        );
+        assert_eq!(s.path("locker/new", true).unwrap_err().code, "forbidden");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(root.join("locker/master.key"), root.join("alias")).unwrap();
+            assert_eq!(s.path("alias", false).unwrap_err().code, "forbidden");
+        }
+    }
     #[test]
     fn five_tools() {
         let tools = tools();
@@ -390,10 +484,7 @@ mod tests {
     async fn checkpoint_context_is_optional_and_confined_to_allowed_roots() {
         let root = tempfile::tempdir().unwrap();
         let outside = tempfile::tempdir().unwrap();
-        let server = Server {
-            token: None,
-            roots: vec![std::fs::canonicalize(root.path()).unwrap()],
-        };
+        let server = server(&std::fs::canonicalize(root.path()).unwrap());
         let mut manual = json!({"auto_context": false, "context": {"repo": "remote", "cwd": "/another/machine", "commit": "manual"}});
         server.checkpoint_context(&mut manual).await.unwrap();
         assert_eq!(manual["context"]["commit"], "manual");
@@ -422,10 +513,7 @@ mod tests {
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(outside.path(), root.path().join("escape")).unwrap();
-            let s = Server {
-                token: None,
-                roots: vec![root.path().into()],
-            };
+            let s = server(root.path());
             assert!(s.path("escape/secret", false).is_err());
             assert!(s.path("escape/new", true).is_err());
         }

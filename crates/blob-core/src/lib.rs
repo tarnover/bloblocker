@@ -1,10 +1,12 @@
 //! Encrypted object engine. Authorization is applied by lockerd before these operations.
 mod catalogue;
+mod pins;
 use blob_backend::{Backend, ETag, PutMode};
 use blob_crypto::{self as c, Account, OsEntropy, Secret};
 use blob_format::{self as f, Entry, Head, Index, Location, Meta, Namespace, NamespaceConfig};
 use blob_ipc::{Error, Result};
 use futures_util::{StreamExt, TryStreamExt, stream};
+pub use pins::CHECKPOINT_TYPE;
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -266,6 +268,7 @@ pub struct Engine {
     /// Namespaces whose authenticated key this process already compared
     /// against the device's local pin.
     pinned: Mutex<BTreeMap<[u8; 16], [u8; 32]>>,
+    pins: Mutex<Arc<pins::Pins>>,
 }
 #[derive(Clone, Copy)]
 enum WriteKind {
@@ -493,6 +496,7 @@ impl Engine {
             observations: Mutex::new(HashMap::new()),
             namespace_writes: Mutex::new(HashMap::new()),
             pinned: Mutex::new(BTreeMap::new()),
+            pins: Mutex::default(),
         })
     }
     async fn index(&self) -> Result<(Index, ETag)> {

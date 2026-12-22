@@ -1,7 +1,11 @@
-# blob.locker v0.2.1
+# blob.locker v0.2.2
 
-- Connect Pi natively and install handoff skills for Cursor and Pi.
-- Choose whether to add skills during setup, or use `--skill` / `--no-skill` with the shell installer.
-- Try runnable handoff demos, with a real Claude Code → Codex video and updated setup guides.
+Security and data-loss fixes. We recommend upgrading every client of a shared locker.
+
+- Protect local files when an MCP client starts Blob in your home directory or `/`. Files are then unavailable until you add directories to `mcp.allowed_roots`. Tools can never reach the locker's own directory.
+- Keep the file versions that unfinished checkpoints pin, even after the history limit. Older clients still prune them.
+- List checkpoints even when one saved object is malformed; it is reported as unreadable.
+- Leave the permissions of existing folders alone when `blob connect` or `blob get -o` writes a file.
+- `blob get -o` accepts a bare file name and no longer replaces an existing file. Add `--force` to replace it.
 
 [Install](https://blob.locker/docs/quickstart/) · [Try a handoff](https://blob.locker/docs/demos/handoff/)

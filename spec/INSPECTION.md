@@ -13,7 +13,8 @@ blob gc
 
 `log TARGET` lists retained versions. `diff` compares the latest two by default,
 prints a unified text diff or a binary size summary, and accepts up to 8 MiB per
-version. Pins do not protect versions from retention or deletion.
+version. Pins in unfinished checkpoints protect versions from the history limit,
+but not from deletion or expiry.
 
 `log` without a target reads recent activity from this machine's daemon log.
 It requires administrator access, filters exact agent/run IDs, and reads at most

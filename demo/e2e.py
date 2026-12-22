@@ -113,6 +113,20 @@ def main():
    previous=codex.tool('blob_resume',{'task':'legacy-handoff'})
    assert previous['checkpoint']['artifacts'][0]['uri']==evidence['uri']
    assert previous['artifacts'][0]['uri']==evidence['uri']+'@2' and previous['artifacts'][0]['version']==2
+   # History limits must not drop evidence that an unfinished checkpoint pins.
+   cli('ns','config','projects/handoff','--max-versions','1')
+   codex.tool('blob_put',{'namespace':'projects/handoff','name':'evidence.md','content':'Third revision','if_version':2})
+   cli('gc')
+   assert codex.tool('blob_get',{'uri':pinned})['content']=='Original evidence'
+   codex.tool('blob_get',{'uri':evidence['uri']+'@2'},error='not_found')
+   # A malformed checkpoint must not hide the readable ones.
+   broken=claude.tool('blob_put',{'namespace':'checkpoints','name':'broken','content':'not json','content_type':'application/vnd.blob.checkpoint+json'})
+   listing=codex.tool('blob_resume',{})
+   assert {c['task'] for c in listing['checkpoints']}=={'versioned-handoff','legacy-handoff'}
+   assert listing['unreadable']==[{'uri':broken['uri'],'name':'broken','version':1,'written_by':'claude-code'}]
+   codex.tool('blob_resume',{'task':'broken'},error='invalid_argument')
+   cli('rm','checkpoints/broken')
+   assert 'unreadable' not in codex.tool('blob_resume',{})
    handoff.update(status='done',if_version=1,artifacts=[{'uri':pinned}])
    assert codex.tool('blob_checkpoint',handoff)['version']==2
    claude.tool('blob_checkpoint',handoff,error='conflict')
@@ -121,8 +135,7 @@ def main():
    reader=MCP(env,cwd,reader_token);clients.append(reader)
    inaccessible=reader.tool('blob_resume',{'task':'versioned-handoff'})['artifacts'][0]
    assert inaccessible=={'uri':pinned,'exists':False,'accessible':False}
-   cli('ns','config','projects/handoff','--max-versions','1')
-   codex.tool('blob_put',{'namespace':'projects/handoff','name':'evidence.md','content':'Third revision','if_version':2})
+   codex.tool('blob_put',{'namespace':'projects/handoff','name':'evidence.md','content':'Fourth revision','if_version':3})
    missing=codex.tool('blob_resume',{'task':'versioned-handoff'})
    assert missing['checkpoint']['artifacts'][0]['uri']==pinned and missing['artifacts'][0]=={'uri':pinned,'exists':False}
    handoff['if_version']=2
@@ -166,6 +179,27 @@ def main():
    else:(cwd/'escape').symlink_to(outside,target_is_directory=True)
    codex.tool('blob_put',{'namespace':'artifacts','name':'escape','source':str(cwd/'escape/secret')},error='forbidden')
    codex.tool('blob_get',{'uri':first['uri'],'save_to':str(cwd/'escape/new')},error='forbidden');assert not (outside/'new').exists()
+   # `get -o` accepts a bare name, keeps the directory's mode and never replaces a file unasked.
+   shared=root/'shared';shared.mkdir();shared.chmod(0o755);target=shared/'copy'
+   def fetch(*extra):
+    return subprocess.run([BINARY,'get',first['uri'],'-o','copy','--json',*extra],env=env,cwd=shared,capture_output=True,timeout=10)
+   result=fetch();assert result.returncode==0,result.stderr
+   assert target.read_text()==text
+   if os.name!='nt':assert shared.stat().st_mode&0o777==0o755
+   target.write_text('mine');assert fetch().returncode==2 and target.read_text()=='mine'
+   assert fetch('--force').returncode==0 and target.read_text()==text
+   # A server started in the home directory exposes no files until roots are configured.
+   user=root/'user';(user/'project').mkdir(parents=True);(user/'secret').write_text('secret');(user/'project/notes').write_text('notes')
+   user_env={**env,'HOME':str(user)} if os.name!='nt' else {**env,'USERPROFILE':str(user)}
+   if os.name!='nt':
+    at_home=MCP(user_env,user,a);clients.append(at_home)
+    at_home.tool('blob_put',{'namespace':'projects/sample-app','name':'secret','source':'secret'},error='forbidden')
+    at_home.tool('blob_put',{'namespace':'projects/sample-app','name':'secret','source':str(user/'secret')},error='forbidden')
+    at_home.tool('blob_get',{'uri':first['uri'],'save_to':'new'},error='forbidden')
+   at_root=MCP(user_env,pathlib.Path(user.anchor),a);clients.append(at_root)
+   at_root.tool('blob_put',{'namespace':'projects/sample-app','name':'secret','source':str(user/'secret')},error='forbidden')
+   in_project=MCP(user_env,user/'project',a);clients.append(in_project)
+   in_project.tool('blob_put',{'namespace':'projects/sample-app','name':'notes','source':'notes'})
    md=cwd/'markdown';md.mkdir();original=b'---\ntags: [one, two]\ntitle: Lossless\n---\n# Notes\n\nUnicode: caf\xc3\xa9 \xf0\x9f\xa7\xa0\n';(md/'notes.md').write_bytes(original)
    imp=cli('import','markdown',str(md),'--ns','projects/import');assert imp['imported']==1
    assert cli('import','markdown',str(md),'--ns','projects/import')['unchanged']==1

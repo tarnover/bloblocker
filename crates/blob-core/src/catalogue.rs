@@ -6,6 +6,11 @@ pub(super) struct HeadRef {
     file: String,
     identity: [u8; 32],
 }
+impl HeadRef {
+    pub(super) fn file(&self) -> &str {
+        &self.file
+    }
+}
 #[derive(Clone, Serialize, Deserialize)]
 struct Catalogue {
     revision: u64,
@@ -45,6 +50,20 @@ fn object_id(text: &str) -> Result<[u8; 10]> {
         return Err(Error::integrity());
     }
     Ok(id)
+}
+impl NsKeys {
+    /// Every object in the catalogue snapshot these keys were loaded with.
+    pub(super) fn catalogue_entries(&self) -> Result<Vec<([u8; 10], HeadRef)>> {
+        let Some(snapshot) = &self.snapshot else {
+            return Ok(Vec::new());
+        };
+        snapshot
+            .catalogue
+            .objects
+            .iter()
+            .map(|(id, reference)| Ok((object_id(id)?, reference.clone())))
+            .collect()
+    }
 }
 impl Engine {
     fn observe_revision(
@@ -334,7 +353,7 @@ impl Engine {
             .map_err(backend_error)?;
         self.observe_revision(root, cat.revision, &identity, true)
     }
-    async fn immutable_head(
+    pub(super) async fn immutable_head(
         &self,
         keys: &NsKeys,
         obj: &[u8; 10],
@@ -567,8 +586,13 @@ impl Engine {
             };
             let mut versions = previous.map_or_else(Vec::new, |h| h.versions);
             versions.insert(0, entry.clone());
-            if !cat.config.append_only {
-                versions.truncate(cat.config.max_versions);
+            let max = cat.config.max_versions;
+            // Unknown pins only postpone pruning; they never fail the write.
+            if !cat.config.append_only
+                && pins::prune_due(versions.len(), max, ver)
+                && let Ok(pins) = self.checkpoint_pins().await
+            {
+                pins::prune(&mut versions, max, &pins.versions(ns, &obj));
             }
             let head = Head {
                 current: entry.clone(),
@@ -806,6 +830,7 @@ impl Engine {
                         .map_err(backend_error)?,
                 );
                 let mut live = BTreeSet::new();
+                let mut pins = None;
                 for (id, reference) in &mut cat.objects {
                     let obj = object_id(id)?;
                     let mut head = self.immutable_head(&keys, &obj, reference).await?;
@@ -813,13 +838,21 @@ impl Engine {
                         let old_tombstone = head.current.meta.deleted
                             && OffsetDateTime::parse(&head.current.meta.created_at, &Rfc3339)
                                 .is_ok_and(|t| (OffsetDateTime::now_utc() - t).whole_days() >= 30);
-                        let retained = if old_tombstone {
-                            1
+                        let max = cat.config.max_versions;
+                        let dropped = if old_tombstone {
+                            // A deleted object is purged after 30 days, pinned or not.
+                            pins::prune(&mut head.versions, 1, &BTreeSet::new())
+                        } else if head.versions.len() > max {
+                            if pins.is_none() {
+                                pins = Some(self.checkpoint_pins().await);
+                            }
+                            // Unknown pins postpone pruning until the next run.
+                            matches!(&pins, Some(Ok(pins))
+                                if pins::prune(&mut head.versions, max, &pins.versions(ns, &obj)))
                         } else {
-                            cat.config.max_versions
+                            false
                         };
-                        if head.versions.len() > retained {
-                            head.versions.truncate(retained);
+                        if dropped {
                             *reference = self.upload_head(&keys, &obj, &head).await?;
                         }
                     }

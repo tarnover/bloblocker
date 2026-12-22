@@ -5,7 +5,7 @@ sessions. Use it when the user wants persistent context or a handoff. Content is
 encrypted locally and stored in a local folder or S3-compatible storage chosen
 by the user. Blob does not capture conversations automatically.
 
-This guide covers Blob v0.2.1 and MCP surface v1. Check `blob --version` before
+This guide covers Blob v0.2.2 and MCP surface v1. Check `blob --version` before
 using version-specific features. For an older installation, use the guide and
 schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
 
@@ -53,6 +53,8 @@ both the checkpoint and its referenced artifacts. See
 Use the server's tool schemas for exact arguments and the
 [MCP reference](https://blob.locker/docs/mcp/) for response contracts.
 Filesystem `source` and `save_to` paths must be inside the server's allowed roots.
+A server started in the home or filesystem root directory has none until
+`mcp.allowed_roots` is configured; send inline `content` instead.
 
 ## Handoff workflow
 
@@ -60,7 +62,8 @@ Filesystem `source` and `save_to` paths must be inside the server's allowed root
    Compare `context.repo`, `branch` and `commit` with the current checkout.
 2. Fetch the needed artifact URIs with their returned `@version` suffixes.
    Missing or inaccessible artifacts are gaps to report; do not silently use a
-   newer version. Pins identify versions but do not prevent retention or deletion.
+   newer version. Unfinished checkpoints keep their pinned
+   versions past the history limit, but not after deletion or expiry.
 3. Save useful findings with `blob_put`. Use `if_version: 0` for a new object,
    or the last observed version for an update.
 4. Checkpoint a concise summary, completed and remaining work, next action and
