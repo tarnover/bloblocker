@@ -13,7 +13,7 @@ nav = [
   {"Field guide & prompts" = "/docs/"},
   {"Try a demo" = [
     {"Choose a demo" = "demos.md"},
-    {"Fix a failed build" = "demos/handoff.md"},
+    {"Resolve a webhook incident" = "demos/handoff.md"},
     {"Compare worktrees" = "demos/worktrees.md"},
     {"Hand over an incident" = "demos/incident.md"},
   ]},

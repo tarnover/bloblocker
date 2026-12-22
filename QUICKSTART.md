@@ -28,9 +28,9 @@ The MSI includes the required runtime and adds
 
 ## Try a handoff
 
-Connect two agents to the same locker, then try the [failed-build exercise](examples/handoff.md).
-One session investigates a bug and saves its evidence. Close it; a fresh session
-retrieves the findings, fixes the bug and passes all seven tests. The guide
+Connect two agents to the same locker, then try the [webhook incident exercise](examples/handoff.md).
+One session investigates missing and duplicate deliveries, then saves its evidence.
+Close it; a fresh session retrieves the findings, fixes the causes and verifies recovery. The guide
 includes sample setup and two copyable prompts; it needs Git and Python 3.10+.
 
 ## See it work

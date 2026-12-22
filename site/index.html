@@ -44,6 +44,15 @@
     "isAccessibleForFree": true,
     "sameAs": "{{REPO_URL}}",
     "softwareHelp": "{{PAGE_URL}}docs/",
+    "video": {
+      "@type": "VideoObject",
+      "name": "Claude Code to Codex: a webhook incident handoff with Blob",
+      "description": "Real CLI sessions investigate and fix a synthetic 2,400-event webhook incident using pinned Blob evidence. Waits shortened.",
+      "thumbnailUrl": "{{PAGE_URL}}demos/media/handoff-poster.webp",
+      "contentUrl": "{{PAGE_URL}}demos/media/handoff-demo.mp4",
+      "uploadDate": "2026-12-21",
+      "duration": "PT1M19S"
+    },
     "author": {"@type": "Organization", "name": "Tarnover, LLC", "url": "https://tarnover.com"}
   }
   </script>
@@ -97,7 +106,7 @@
     <section id="handoff" class="handoff wrap" aria-labelledby="handoff-title">
       <div class="section-head">
         <div><p class="eyebrow">PICK UP THE THREAD</p><h2 id="handoff-title">The finding survives.<br>The fix gets finished.</h2></div>
-        <p>Watch Claude Code save an investigation. A fresh Codex session retrieves the evidence, fixes the bug and passes all seven tests.</p>
+        <p>2,400 webhooks. Three tenants. Missing events and duplicate deliveries. Claude Code investigates; a fresh Codex session retrieves the evidence and fixes both causes.</p>
       </div>
       <div class="demo-feature">
         <div><!-- recording:handoff --></div>
@@ -135,17 +144,17 @@
     </section>
 
     <section id="try-handoff" class="first-use wrap" aria-labelledby="first-handoff-title">
-      <div class="section-head"><div><p class="eyebrow">YOUR FIRST HANDOFF</p><h2 id="first-handoff-title">Find it in one session.<br>Fix it in the next.</h2></div><p>Use your installed Blob locker and real connected agents. This sample app has seven tests and one bug.</p></div>
+      <div class="section-head"><div><p class="eyebrow">YOUR FIRST HANDOFF</p><h2 id="first-handoff-title">Find it in one session.<br>Fix it in the next.</h2></div><p>Run the same webhook incident with your installed Blob locker and connected agents. The local sample simulates retries, lost responses and a worker restart.</p></div>
       <p><strong>Before you begin:</strong> <a href="#start">Install Blob and connect both agents</a> to the same locker, then restart them. The handoff skill is optional.</p>
       <div class="command-block exercise-setup"><div class="command-heading"><h3>Prepare the sample app</h3><button class="copy" type="button" data-copy-target="prepare-handoff" aria-label="Copy sample setup commands">Copy</button></div><pre><code id="prepare-handoff">git clone https://github.com/tarnover/bloblocker.git
 cd bloblocker
 python3 examples/demos.py prepare handoff --directory ../blob-handoff-demo
 cd ../blob-handoff-demo/app</code></pre><p class="command-note">Requires Git and Python 3.10+. On Windows, replace <code>python3</code> with <code>py -3</code>. Already cloned? Start from that checkout with the prepare command.</p></div>
       <div class="first-use-grid">
-        <div class="command-block"><div class="command-heading"><h3>1. First agent: investigate</h3><button class="copy" type="button" data-copy-target="handoff-save-prompt" aria-label="Copy investigation prompt">Copy</button></div><pre><code id="handoff-save-prompt">Read DEMO.md and follow Session A. Investigate the failing tests and check an alternative explanation. Save the findings, test output and checkpoint in Blob, then stop without changing the code.</code></pre><p class="command-note">Open Claude Code, or your preferred connected agent, in <code>blob-handoff-demo/app</code>. Approve Blob’s tool calls if asked.</p></div>
-        <div class="command-block"><div class="command-heading"><h3>2. Next agent: finish the fix</h3><button class="copy" type="button" data-copy-target="handoff-resume-prompt" aria-label="Copy resume prompt">Copy</button></div><pre><code id="handoff-resume-prompt">Read DEMO.md and follow Session B. Resume the task from Blob, check its Git context and read the pinned evidence. Show what was learned and ruled out, then fix, test and commit locally.</code></pre><p class="command-note">Close the first session. Open Codex or another connected agent in the same app directory. Don’t paste the old conversation.</p></div>
+        <div class="command-block"><div class="command-heading"><h3>1. First agent: investigate</h3><button class="copy" type="button" data-copy-target="handoff-save-prompt" aria-label="Copy investigation prompt">Copy</button></div><pre><code id="handoff-save-prompt">Read DEMO.md and follow Session A. Investigate the webhook incident and check an alternative explanation. Save the findings, diagnostic output and checkpoint in Blob, then stop without changing the code.</code></pre><p class="command-note">Open Claude Code, or your preferred connected agent, in <code>blob-handoff-demo/app</code>. Approve Blob’s tool calls if asked.</p></div>
+        <div class="command-block"><div class="command-heading"><h3>2. Next agent: finish the fix</h3><button class="copy" type="button" data-copy-target="handoff-resume-prompt" aria-label="Copy resume prompt">Copy</button></div><pre><code id="handoff-resume-prompt">Read DEMO.md and follow Session B. Resume the task from Blob, check its Git context and read the pinned evidence. Show what was learned and ruled out, then fix, add regression tests, replay the incident and commit locally.</code></pre><p class="command-note">Close the first session. Open Codex or another connected agent in the same app directory. Don’t paste the old conversation.</p></div>
       </div>
-      <p class="first-use-help"><strong>Success:</strong> the new session retrieves the finding, all seven tests pass, and a local commit and completed checkpoint record the fix. <a href="{{BASE_PATH}}docs/demos/handoff/">Full walkthrough &amp; connection help →</a></p>
+      <p class="first-use-help"><strong>Success:</strong> the new session retrieves the evidence, all tests pass, and the replay delivers 2,400 events with zero missing or duplicate deliveries. A local commit and completed checkpoint record the fix. <a href="{{BASE_PATH}}docs/demos/handoff/">Full walkthrough &amp; connection help →</a></p>
       <details id="first-use" class="connection-check"><summary>Just checking your connection? Save a test note.</summary>
         <p>Restart a connected app, open a new chat and approve Blob’s tool calls when asked.</p>
       <div class="first-use-grid">

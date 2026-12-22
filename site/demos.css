@@ -1,5 +1,5 @@
 .recorded-demo { margin: 1.6rem 0; }
-.recorded-demo video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #100d16; border: 1px solid #4c3c61; border-radius: 12px; }
+.recorded-demo video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #100d16; border: 1px solid #4c3c61; border-radius: 12px; }
 .recorded-demo figcaption { margin-top: 12px; color: var(--muted, var(--md-default-fg-color--light)); font-size: 13px; line-height: 1.8; text-align: left; }
 .recorded-demo figcaption strong { color: var(--text, var(--md-default-fg-color)); }
 .recorded-demo figcaption a { color: var(--accent-text, var(--md-typeset-a-color)); text-decoration: underline; white-space: nowrap; }
