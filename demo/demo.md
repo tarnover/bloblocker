@@ -1,6 +1,6 @@
 # Blob demos
 
-Try the [runnable walkthroughs](../examples/README.md): a failed-build handoff,
+Try the [runnable walkthroughs](../examples/README.md): a webhook incident handoff,
 a worktree comparison and an incident handover. Each includes prompts for your
 own agents and an offline scripted check.
 

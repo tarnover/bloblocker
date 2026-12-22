@@ -18,8 +18,9 @@ import uuid
 
 ROOT = Path(__file__).resolve().parent
 FIXTURE = ROOT / 'fixtures' / 'dispatch'
+RELAY_FIXTURE = ROOT / 'fixtures' / 'relay'
 SCENARIOS = {
-    'handoff': 'Fix a failed build across agents',
+    'handoff': 'Resolve a webhook incident across agents',
     'worktrees': 'Compare work across branches',
     'incident': 'Hand over an incident',
 }
@@ -32,9 +33,10 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def fixture_digest():
+def fixture_digest(scenario):
+    fixture = RELAY_FIXTURE if scenario == 'handoff' else FIXTURE
     source = b''.join(path.name.encode() + b'\0' + path.read_bytes()
-                      for path in sorted(FIXTURE.iterdir()) if path.is_file())
+                      for path in sorted(fixture.iterdir()) if path.is_file())
     return hashlib.sha256(source).hexdigest()
 
 
@@ -57,8 +59,9 @@ def commit(repo, message):
 
 def setup(root, scenario):
     repo = root / 'app'
-    shutil.copytree(FIXTURE, repo, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-    (repo / '.gitignore').write_text('__pycache__/\n*.pyc\nprobes.jsonl\nDEMO.md\n')
+    fixture = RELAY_FIXTURE if scenario == 'handoff' else FIXTURE
+    shutil.copytree(fixture, repo, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    (repo / '.gitignore').write_text('__pycache__/\n*.pyc\n*.sqlite\nprobes.jsonl\nDEMO.md\n')
     if scenario != 'handoff':
         path = repo / 'dispatch.py'
         path.write_text(path.read_text().replace(BUG, FIX))
@@ -66,7 +69,7 @@ def setup(root, scenario):
     git(repo, 'config', 'user.name', 'Blob Demo')
     git(repo, 'config', 'user.email', 'demo@example.invalid')
     # This fixture never needs a network remote, hooks, or commit signing.
-    commit(repo, 'Add offline dispatch fixture')
+    commit(repo, 'Add offline incident fixture' if scenario == 'handoff' else 'Add offline dispatch fixture')
     if scenario == 'worktrees':
         for name, correct in [('candidate-a', False), ('candidate-b', True)]:
             path = root / name
@@ -81,10 +84,10 @@ def setup(root, scenario):
     return repo
 
 
-def tests(repo):
+def tests(repo, expected=7):
     result = command([sys.executable, '-m', 'unittest', '-v'], cwd=repo, codes=(0, 1))
     output = result.stdout + result.stderr
-    require('Ran 7 tests' in output, 'The fixture test suite did not complete.')
+    require(f'Ran {expected} tests' in output, 'The fixture test suite did not complete.')
     return result.returncode == 0, output
 
 
@@ -197,49 +200,61 @@ class Demo:
         command([self.binary, 'daemon', 'stop'], env=self.env, codes=(0, 1))
 
 
+def replay(repo, *options):
+    result = command([sys.executable, 'incident.py', '--events', '2400', *options],
+                     cwd=repo, codes=(0, 1))
+    output = result.stdout
+    return json.loads(output[output.index('{'):output.rindex('}') + 1]), output
+
+
 def handoff(demo, repo):
-    ok, output = tests(repo)
-    require(not ok and 'test_partial_batch' in output, 'Expected the partial-batch regression.')
-    demo.step('Test runner', 'Two jobs never get dispatched', '7 tests run · 1 failure\nExpected [[1, 2, 3], [4, 5]]; got [[1, 2, 3]].',
-              'This is a real failing test in the offline sample app.')
-    probe = command([sys.executable, '-m', 'unittest',
-                     'test_dispatch.BatchTests.test_invalid_size', '-v'], cwd=repo)
-    probe_output = probe.stdout + probe.stderr
-    require('Ran 1 test' in probe_output and 'OK' in probe_output,
-            'The invalid-size check did not complete.')
-    finding = ('Observed: five jobs produce only one batch; the last two are dropped.\n'
-               'Ruled out: a missing size guard; zero-size input is rejected.\n'
-               'Cause: the loop stops before the final partial batch.\n')
-    next_action = 'Fix the loop bounds, keep size validation, run all seven tests and commit.'
+    ok, output = tests(repo, expected=16)
+    require(not ok and 'failures=2' in output, 'Expected the two incident regressions.')
+    before, replay_output = replay(repo)
+    require((before['missing'], before['duplicates']) == (1592, 24), 'Unexpected incident baseline.')
+    demo.step('Test runner', 'The queue says done, but events are missing',
+              '2,400 queued · 808 received · 1,592 missing · 24 duplicates\n16 tests run · 2 failures',
+              'A local SQLite outbox and receiver simulate faults and a worker restart.')
+    control, control_output = replay(repo, '--no-faults', '--no-restart')
+    require(control['missing'] == 1600, 'The fault-free control did not reproduce missing events.')
+    finding = ('Observed: queue acknowledgments cross tenant boundaries; retry keys change per attempt.\n'
+               'Ruled out: endpoint faults and restart as the cause of missing events; the control still loses 1,600.\n'
+               'Fix: scope acknowledgments to tenant and event ID; use a stable, unambiguous idempotency key.\n')
+    next_action = 'Fix both causes, add regression tests, run the suite and full replay, then commit.'
     with demo.session('investigator', repo) as first:
-        evidence = demo.put(first, 'test-output.txt', output + '\nSize validation probe:\n' + probe_output)
-        note = demo.put(first, 'findings.md', finding)
-        demo.checkpoint(first, 'build-fix', 'The partial-batch failure is reproduced.',
+        evidence = demo.put(first, 'diagnostics.txt', output + replay_output + control_output)
+        note = demo.put(first, 'incident-report.md', finding)
+        demo.checkpoint(first, 'webhook-recovery', 'Both incident failures are reproduced.',
                         next_action, [note, evidence])
         # A later edit must not silently change evidence already referenced by a handoff.
-        demo.put(first, 'findings.md', 'Later note for a separate investigation.\n', 1)
-    demo.step('Session A', 'Save what the investigation established', finding + '\nfindings.md @1 · test-output.txt @1',
-              'The checkpoint records this branch and commit. Session A now exits.')
+        demo.put(first, 'incident-report.md', 'Later note for a separate investigation.\n', 1)
+    demo.step('Session A', 'Save the investigation and stop', finding,
+              'The checkpoint pins the evidence and records this branch and commit.')
     with demo.session('implementer', repo) as second:
-        state, contents = demo.resume(second, 'build-fix', repo)
+        state, contents = demo.resume(second, 'webhook-recovery', repo)
         require(contents[0] == finding, 'Resume did not read the original pinned finding.')
-        require(contents[1].endswith(probe_output), 'Resume did not read the saved probe output.')
+        require(contents[1].endswith(control_output), 'Resume did not read the saved control output.')
         require(state['checkpoint']['next_action'] == next_action, 'The next action did not carry over.')
-        demo.step('Fresh session B', 'Read the original investigation',
-                  'blob_get → findings.md @1\n' + contents[0] + '\nNext: ' + state['checkpoint']['next_action'],
-                  'A newer note exists, but this handoff still reads the revision it referenced.')
-        path = repo / 'dispatch.py'
-        path.write_text(path.read_text().replace(BUG, FIX))
-        ok, output = tests(repo)
-        require(ok, 'The batch fix did not pass the tests.')
-        commit(repo, 'Preserve the final partial batch')
-        result = demo.put(second, 'verification.txt', output)
-        demo.checkpoint(second, 'build-fix', 'All seven tests pass; the fix is committed.',
+        demo.step('Fresh session B', 'Read the pinned investigation', contents[0],
+                  'A newer note exists, but this handoff reads the revision it referenced.')
+        # Development check only: live users ask their own agent to implement the fix.
+        git(repo, 'apply', str(ROOT / 'solutions' / 'relay.patch'))
+        ok, output = tests(repo, expected=21)
+        after, replay_output = replay(repo)
+        require(ok and after['received_unique'] == 2400 and after['missing'] == after['duplicates'] == 0,
+                'The fix did not recover all events.')
+        require(after['worker_restarts'] == 1 and after['endpoint_outcomes']['503'] > 0
+                and after['endpoint_outcomes']['accepted_then_timeout'] > 0,
+                'Recovery must retain faults and restart.')
+        commit(repo, 'Scope acknowledgments and stabilize delivery keys')
+        result = demo.put(second, 'verification.txt', output + replay_output)
+        demo.checkpoint(second, 'webhook-recovery', '21 tests pass; 2,400 events recovered; fix committed.',
                         'Review the local commit.', [note, result], state['version'], done=True)
-        done = second.tool('blob_resume', {'task': 'build-fix'})
+        done = second.tool('blob_resume', {'task': 'webhook-recovery'})
         require(done['checkpoint']['context']['commit'] == git(repo, 'rev-parse', 'HEAD'),
                 'Completed checkpoint did not refresh HEAD.')
-    demo.step('Verified result', 'Finish the work in the new session', '7 / 7 tests passed\nFix committed locally\nbuild-fix · checkpoint 2 · done',
+    demo.step('Verified result', 'Complete the recovery in the fresh session',
+              '21 tests passed · 2,400 received · 0 missing · 0 duplicates\nwebhook-recovery · checkpoint 2 · done',
               'Git keeps the code. Blob keeps the finding, verification and handoff.')
 
 
@@ -332,8 +347,30 @@ def prepare(root, scenario):
              'last observed version for updates. Record this checkout’s repository, branch and HEAD. '
              'Save evidence and decisions, not private model reasoning. Do not push this fixture.\n')
     if scenario == 'handoff':
-        task = 'build-fix-' + suffix
-        prompts = f'''# Failed-build handoff\n\n{scope}\n## Session A\n\nRun the seven unit tests and investigate the failure. Check at least one plausible alternative explanation and record the test result that rules it out; do not invent a check. Leave code unchanged. Save findings.md and test-output.txt in Blob, checkpoint `{task}` with the cause, pinned evidence and a concrete next action, then stop.\n\n## Session B\n\nUse Blob to resume `{task}`. Read its pinned evidence and check the Git context against this checkout. Report the saved finding and the ruled-out explanation before making changes. Fix the bug, run all seven tests and commit locally. Save verification.txt and update the checkpoint to done only after the tests pass.\n'''
+        task = 'webhook-recovery-' + suffix
+        prompts = f'''# Cross-agent webhook incident handoff
+
+{scope}
+Only work in this sample repository. Do not read credentials or use other services.
+
+## Session A
+
+Investigate the missing and duplicate webhook incident. Run `python3 -m unittest -v`
+and `python3 incident.py --events 2400` (use `py -3` on Windows). Test at least one
+alternative explanation and save the actual diagnostic output; do not invent a check.
+Leave application and test code unchanged. Save a concise incident report and
+diagnostics in Blob. Checkpoint `{task}` with Git context, pinned evidence and
+concrete next steps, then stop. Do not leave local investigation notes.
+
+## Session B
+
+Use Blob to resume `{task}`. Read the pinned evidence and check the Git context
+against this checkout. Report which findings and ruled-out cause came from Blob.
+Fix the root causes and add targeted regression tests. Run the complete suite and
+the 2,400-event replay with faults and restart enabled. Do not weaken existing tests
+or disable faults. Commit locally, save verification in Blob and mark the checkpoint
+done only after all tests pass with zero missing and zero duplicate events.
+'''
         (repo / 'DEMO.md').write_text(prompts)
     elif scenario == 'worktrees':
         tasks = [f'{name}-{suffix}' for name in ('candidate-a', 'candidate-b')]
@@ -355,7 +392,8 @@ def prepare(root, scenario):
                   'Close that session. Open a fresh session or a different agent in `app` and ask it to follow Session B. '
                   'Pass the task ID through the instructions; do not paste the previous investigation.\n')
     start += ('\nUse `python3 -m unittest -v` for tests (`py -3 -m unittest -v` on Windows). '
-              'For the incident, use the same Python launcher with `service.py health`.\n\n'
+              'For the webhook handoff, also run `python3 incident.py --events 2400`; '
+              'for the service incident, run `python3 service.py health` (use `py -3` on Windows).\n\n'
               'Afterward, inspect the saved artifacts with `blob ls ' + namespace + '`. '
               'Keep the local commits or remove this generated directory when finished. '
               'Agent-created artifacts remain in the printed namespace; no global cleanup is run.\n')
@@ -383,7 +421,7 @@ def run(binary, scenario, record):
                 'title': SCENARIOS[scenario], 'mode': 'scripted MCP sessions; no model calls',
                 'blob_version': version, 'recorded_at': datetime.now(timezone.utc).isoformat(),
                 'runner_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                'fixture_sha256': fixture_digest(),
+                'fixture_sha256': fixture_digest(scenario),
                 'steps': demo.steps}, indent=2) + '\n')
     print('PASS · verified outcome; temporary locker and workspace removed.', flush=True)
 

@@ -48,8 +48,8 @@ certificate. See [GitHub's domain setup](https://docs.github.com/en/pages/config
 Keep claims aligned with the [quickstart](../QUICKSTART.md), [storage support](../spec/STORAGE.md)
 and [verification record](../spec/VERIFICATION.md). The handoff video in
 `site/demos/media/` uses real Claude Code and Codex sessions. Its run details record
-client versions and capture edits; the full capture and transcript accompany the
-48-second cut. Only public output from a disposable sample app is included.
+client versions, outcomes and capture edits. The 79-second cut has a descriptive
+transcript. Only public output from a disposable sample app is included.
 The videos use “Hackers” by Karl Casey @ White Bat Audio; keep the on-screen
 credit. See [music usage terms](demos/media/CREDITS.txt).
 
@@ -58,8 +58,8 @@ and prompts live in `examples/`. Scripted MCP checks are development tests;
 run them with `python3 examples/demos.py run all`.
 
 To record a new video, follow the [handoff exercise](../examples/handoff.md).
-Keep credentials and recovery phrases out, label edits, and retain the full
-capture alongside the short cut.
+Keep credentials and recovery phrases out, label edits, and retain the original
+capture privately. Publish a redacted transcript and verified outcomes with the video.
 
 Provider marks come from [AWS](https://aws.amazon.com/s3/),
 [Cloudflare](https://www.cloudflare.com/press/press-kit/),

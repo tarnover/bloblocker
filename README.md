@@ -62,16 +62,16 @@ its broker currently requires a source build on Linux or macOS.
 On Windows, install the MSI and open **Set up Blob** from Start. It includes the
 required runtime and adds `blob` to your user PATH.
 
-Try the [failed-build handoff](examples/handoff.md): one agent investigates;
-a fresh session retrieves the evidence, fixes the bug and runs the tests.
+Try the [webhook incident handoff](examples/handoff.md): one agent investigates;
+a fresh session retrieves the evidence, fixes the delivery failures and verifies recovery.
 Use the [first-note check](https://blob.locker/#first-use) to troubleshoot a
 connection. The [quickstart](QUICKSTART.md) covers setup and source builds.
 
 ## See it work
 
-[Watch the 48-second Claude Code → Codex handoff](https://blob.locker/#handoff).
+[Watch the 79-second Claude Code → Codex handoff](https://blob.locker/#handoff).
 
-Try a [failed-build handoff](examples/handoff.md),
+Try a [webhook incident handoff](examples/handoff.md),
 [compare two worktrees](examples/worktrees.md), or
 [hand over an incident](examples/incident.md).
 Use your installed Blob locker and real connected agents.

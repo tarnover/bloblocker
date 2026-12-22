@@ -5,7 +5,7 @@ The sample apps give you a small, repeatable task to work on.
 
 | Start here | What you will see |
 | --- | --- |
-| [Fix a failed build](handoff.md) · 5 minutes | A fresh session finishes a fix from pinned findings. |
+| [Resolve a webhook incident](handoff.md) · 10 minutes | A fresh session fixes missing and duplicate deliveries from pinned findings. |
 | [Compare work across branches](worktrees.md) · 10 minutes | Two workers publish evidence; a reviewer chooses and merges. |
 | [Hand over an incident](incident.md) · 5 minutes | The next responder continues without repeating completed checks. |
 
