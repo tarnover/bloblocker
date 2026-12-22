@@ -91,7 +91,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="label">OPEN SOURCE</span> Task handoffs for AI agents.</p>
         <h1 id="hero-title">Start in <span class="agent-name">Claude Code.</span><br><span>Pick up in Codex.</span></h1>
-        <p class="lede">Save findings, files and the next step in an explicit checkpoint. Resume in Codex or any other connected agent.</p>
+        <p class="lede">Save findings, files and next steps in an explicit checkpoint. Resume in any connected agent. Blob saves task state, not conversations.</p>
         <div class="cta"><a class="btn primary" href="#start">Get started</a><a class="btn" href="#handoff">See a handoff</a></div>
         <p class="hero-note">Encrypted on your machine. Stored locally or on your S3. Your keys.</p>
       </div>
@@ -110,13 +110,42 @@
       </div>
       <div class="demo-feature">
         <div><!-- recording:handoff --></div>
-        <div class="demo-feature-copy">
-          <p class="eyebrow">FOLLOW THE SAVED EVIDENCE</p>
-          <h3>What did the last session learn?</h3>
-          <p>The failure, a ruled-out explanation and the next step. The new session reads the pinned findings, checks the Git context and finishes the fix without the old conversation.</p>
+        <div class="handoff-details" aria-labelledby="handoff-details-title">
+          <p class="eyebrow">HOW THE HANDOFF HOLDS TOGETHER</p>
+          <h3 id="handoff-details-title">Resume the right evidence.<br>Catch conflicting updates.</h3>
+          <p class="flow-caption">Example: Claude Code saves an investigation. A fresh Codex session picks it up.</p>
+          <ol class="handoff-flow">
+            <li>
+              <span class="flow-step" aria-hidden="true">01 / SAVE</span>
+              <h4>Know where work stopped.</h4>
+              <p>The checkpoint records the repository, branch and HEAD. The next agent checks that context against its worktree.</p>
+              <dl class="flow-context"><div><dt>Repo</dt><dd>webhook-service</dd></div><div><dt>Branch</dt><dd>fix/retries</dd></div><div><dt>HEAD</dt><dd>a1b2c3d</dd></div></dl>
+            </li>
+            <li>
+              <span class="flow-step" aria-hidden="true">02 / RESUME</span>
+              <h4>Read the saved revision.</h4>
+              <p>The next agent opens the exact findings pinned in the checkpoint, even after a newer revision is saved.</p>
+              <div class="flow-example"><code>findings.md<span class="pinned-version">@3</span></code><span>Read version 3 from the handoff.</span></div>
+            </li>
+            <li>
+              <span class="flow-step" aria-hidden="true">03 / UPDATE</span>
+              <h4>Check before writing.</h4>
+              <p>Update that file with the version you read. If another session changed it, reload and reconcile before retrying.</p>
+              <div class="flow-example"><code>if_version: 3</code><span>Current version is 4 → <strong>conflict</strong></span></div>
+            </li>
+          </ol>
           <a class="btn primary" href="#try-handoff">Try this with your agents →</a>
           <p class="demo-more">Or <a href="{{BASE_PATH}}docs/demos/worktrees/">compare two worktrees</a> and <a href="{{BASE_PATH}}docs/demos/incident/">hand over an incident</a>.</p>
         </div>
+      </div>
+      <div class="safeguards" aria-labelledby="safeguards-title">
+        <h3 id="safeguards-title">Inspect the safeguards.</h3>
+        <ul class="safeguard-list">
+          <li><h4><a href="{{BASE_PATH}}docs/security/">Encrypted locally <span aria-hidden="true">↗</span></a></h4><p>Files and metadata are encrypted on your machine before storage.</p></li>
+          <li><h4><a href="{{BASE_PATH}}docs/quickstart/#connect-more-apps">Scoped client access <span aria-hidden="true">↗</span></a></h4><p>Limit each client’s access. Revoke a token with <code>blob token revoke NAME</code>.</p></li>
+          <li><h4><a href="{{BASE_PATH}}docs/mcp/#schema-signatures">Signed tool schemas <span aria-hidden="true">↗</span></a></h4><p>SchemaPin signatures let supporting clients verify Blob’s tool schemas.</p></li>
+          <li><h4><a href="{{REPO_URL}}/blob/main/formal/conditional-write/VERIFY.md" target="_blank" rel="noopener noreferrer">Checked concurrent writes <span aria-hidden="true">↗</span></a></h4><p>Bounded TLA+ checks cover writes, retries and cleanup. Read the scope and results.</p></li>
+        </ul>
       </div>
     </section>
 
@@ -177,7 +206,7 @@ cd ../blob-handoff-demo/app</code></pre><p class="command-note">Requires Git and
     <section id="locker" class="ownership wrap" aria-labelledby="ownership-title">
       <div class="compatibility" aria-label="Client compatibility">
       <span class="compatibility-label">ONE LOCKER, MANY AGENTS</span>
-      <span>Claude Code</span><span>Codex</span><span>OpenCode</span><span>Cursor</span><span>Pi</span><span>Google Antigravity</span><span>Symbiont</span><span>Other MCP clients</span><span>Python SDK</span>
+      <span>Claude Desktop</span><span>Claude Code</span><span>Codex</span><span>OpenCode</span><span>Cursor</span><span>Pi</span><span>Google Antigravity</span><a href="{{BASE_PATH}}docs/symbiont/">Symbiont <small>(source build)</small></a><span>Other MCP clients</span>
     </div>
       <p class="eyebrow">GOOD MEMORY. CLEAR BOUNDARIES.</p>
       <h2 id="ownership-title">Your work has a home.<br>You hold the keys.</h2>
@@ -186,7 +215,8 @@ cd ../blob-handoff-demo/app</code></pre><p class="command-note">Requires Git and
         <li class="locker"><div class="vents" aria-hidden="true"><b></b><b></b><b></b></div><span class="locker-tag">PORTABLE</span><h3>Bring your<br>own storage.</h3><p>Start with a local directory. Use an S3-compatible bucket for a remote locker. No Blob account needed.</p><a href="{{DOCS_BASE}}/spec/STORAGE.md" target="_blank" rel="noopener noreferrer">Storage support</a></li>
         <li class="locker"><div class="vents" aria-hidden="true"><b></b><b></b><b></b></div><span class="locker-tag">EXPLICIT</span><h3>Keep the<br>actual evidence.</h3><p>Versioned files and pinned references keep later edits from changing a handoff. Scoped tokens limit each client’s access.</p><a href="{{DOCS_BASE}}/spec/MCP.md" target="_blank" rel="noopener noreferrer">Read the protocol</a></li>
       </ul>
-      <p class="integration-note">Connect Claude Desktop, Claude Code, Codex, OpenCode, Cursor, Pi or Google Antigravity through setup. <a href="{{DOCS_BASE}}/QUICKSTART.md#cursor-and-pi" target="_blank" rel="noopener noreferrer">Cursor &amp; Pi setup</a> · <a href="{{DOCS_BASE}}/spec/SYMBIONT.md" target="_blank" rel="noopener noreferrer">Symbiont governed handoffs</a> · <a href="{{REPO_URL}}#python" target="_blank" rel="noopener noreferrer">Python SDK</a></p>
+      <p class="integration-note">Connect your apps through <a href="{{BASE_PATH}}docs/quickstart/#connect-more-apps">guided setup</a>. <a href="{{BASE_PATH}}docs/symbiont/">Symbiont governed handoffs</a> currently require a Linux or macOS source build.</p>
+      <p class="integration-note"><strong>Build your own integration:</strong> <a href="{{BASE_PATH}}docs/mcp/">MCP tools</a> · <a href="{{REPO_URL}}#python" target="_blank" rel="noopener noreferrer">Python SDK</a></p>
       <div id="storage" class="storage-support" aria-label="Tested storage providers">
         <p class="storage-label">WORKS WITH YOUR STORAGE</p>
         <ul class="provider-logos" aria-label="Supported S3-compatible services">
@@ -197,7 +227,7 @@ cd ../blob-handoff-demo/app</code></pre><p class="command-note">Requires Git and
           <li><a href="https://github.com/minio/minio" target="_blank" rel="noopener noreferrer"><span class="provider-mark"><img class="provider-minio" src="images/providers/minio.svg" alt="MinIO" width="122" height="19" loading="lazy"></span><span class="provider-service">Self-hosted</span></a></li>
           <li><a href="https://rustfs.com/" target="_blank" rel="noopener noreferrer"><span class="provider-mark"><img class="provider-rustfs" src="images/providers/rustfs.svg" alt="RustFS" width="122" height="21" loading="lazy"></span><span class="provider-service">Self-hosted</span></a></li>
         </ul>
-        <p class="storage-note">Start with a local folder, or bring your own S3-compatible storage. <a href="{{DOCS_BASE}}/spec/STORAGE.md" target="_blank" rel="noopener noreferrer">See tested providers.</a></p>
+        <p class="storage-note">Start with a local folder, or bring your own S3-compatible storage. Changing backend settings does not migrate existing data. <a href="{{DOCS_BASE}}/spec/STORAGE.md" target="_blank" rel="noopener noreferrer">Storage setup &amp; tested providers.</a></p>
       </div>
     </section>
 
