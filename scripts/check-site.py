@@ -93,7 +93,7 @@ def check_metadata(root, page, base, schema_type):
     dimensions = struct.unpack('>II', header[16:24])
     assert dimensions == (int(meta['og:image:width']), int(meta['og:image:height'])), 'Share image dimensions disagree'
     assert dimensions[0] >= 600 and dimensions[1] >= 315, 'Share image too small'
-    assert target.stat().st_size < 5_000_000, 'Share image too large'
+    assert target.stat().st_size < 1024 * 1024, "Share image exceeds Signal's 1 MiB download limit"
     assert len(page.structured_data) == 1, 'Expected page structured data'
     schema = page.structured_data[0]
     assert schema['@context'] == 'https://schema.org' and schema['@type'] == schema_type, 'Invalid page schema'

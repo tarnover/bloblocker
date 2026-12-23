@@ -35,9 +35,11 @@ def build(output, repository, site_url, base_path):
     site_url = site_url or 'https://blob.locker' + base_path.rstrip('/')
     if site_url and urlsplit(site_url).path.rstrip('/') != base_path.rstrip('/'):
         raise ValueError('Site URL path must match the base path')
-    social_path = 'images/social-handoff.png'
-    with (source / social_path).open('rb') as image:
-        header = image.read(24)
+    social_image = (source / 'images/social-handoff.png').read_bytes()
+    social_version = hashlib.sha256(social_image).hexdigest()[:12]
+    social_path = f'images/social-handoff-{social_version}.png'
+    social_url = site_url + '/' + social_path
+    header = social_image[:24]
     if len(header) != 24 or header[:8] != b'\x89PNG\r\n\x1a\n' or header[12:16] != b'IHDR':
         raise ValueError('Social preview must be a PNG image')
     social_width, social_height = struct.unpack('>II', header[16:24])
@@ -47,7 +49,7 @@ def build(output, repository, site_url, base_path):
         'INSTALL_URL': html.escape((site_url or 'https://blob.locker') + '/install.sh', quote=True),
         'DOCS_BASE': html.escape(repository + '/blob/main', quote=True),
         'BASE_PATH': html.escape(base_path, quote=True),
-        'SOCIAL_URL': html.escape(site_url + '/' + social_path if site_url else base_path + social_path, quote=True),
+        'SOCIAL_URL': html.escape(social_url, quote=True),
         'SOCIAL_WIDTH': str(social_width),
         'SOCIAL_HEIGHT': str(social_height),
     }
@@ -75,12 +77,13 @@ def build(output, repository, site_url, base_path):
                 sitemap_urls.append(page_url)
         elif path.name != 'README.md':
             shutil.copy2(path, target)
+    (output / social_path).write_bytes(social_image)
     shutil.copy2(ROOT / 'scripts/install-github-release.sh', output / 'install.sh')
     shutil.copy2(ROOT / 'agent-guide.md', output / 'agent-guide.md')
     skill_output = output / 'skills/blob'
     skill_output.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / 'skills/blob/SKILL.md', skill_output / 'SKILL.md')
-    sitemap_urls.extend(build_docs(output, repository, site_url, base_path, (social_width, social_height)))
+    sitemap_urls.extend(build_docs(output, repository, site_url, base_path, social_url, (social_width, social_height)))
     if site_url:
         with (output / 'robots.txt').open('a') as robots:
             robots.write('Sitemap: ' + site_url + '/sitemap.xml\n')

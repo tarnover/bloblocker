@@ -66,9 +66,9 @@ toggle.name = "Switch to dark mode"
 [project.extra]
 homepage = "/"
 guide_url = "/docs/"
-social_url = "https://blob.locker/images/social-collaboration.png"
-social_width = 1200
-social_height = 630
+social_url = "https://blob.locker/images/social-handoff.png"
+social_width = 1734
+social_height = 907
 generator = false
 
 [[project.extra.social]]

@@ -62,7 +62,7 @@ def markdown_links(text, source, repository, base_path):
     return re.sub(r'\[([^\]\n]+)\]\(([^\s)]+)\)', replace, text)
 
 
-def build_docs(output, repository, site_url, base_path, social_size):
+def build_docs(output, repository, site_url, base_path, social_url, social_size):
     if shutil.which('zensical') is None:
         raise ValueError('Install the docs builder first: python3 -m pip install -r requirements-docs.txt')
     with tempfile.TemporaryDirectory(prefix='blob-docs-') as directory:
@@ -95,7 +95,7 @@ def build_docs(output, repository, site_url, base_path, social_size):
             'repo_name': urlsplit(repository).path.strip('/'),
             'homepage': base_path,
             'guide_url': base_path + 'docs/',
-            'social_url': site_url + '/images/social-handoff.png',
+            'social_url': social_url,
             'social_width': social_size[0], 'social_height': social_size[1],
         }
         for key, value in replacements.items():
