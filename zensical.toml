@@ -22,6 +22,7 @@ nav = [
     {"Pair with Symbiont" = "symbiont.md"},
     {"Inspect saved work" = "inspection.md"},
     {"Storage & recovery" = "storage.md"},
+    {"Cloud coding sessions" = "cloud-sessions.md"},
     {"Agent guide" = "agents.md"},
     {"Agent skill" = "agent-skill.md"},
   ]},

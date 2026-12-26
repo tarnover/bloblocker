@@ -115,7 +115,7 @@ state = locker.resume('review')
 |---|---|
 | Prompt recipes | [Handoffs, research and parallel work](https://blob.locker/docs/#prompt-recipes) |
 | Setup and handoffs | [Quickstart](QUICKSTART.md) · [Demos](examples/README.md) · [Agent guide](agent-guide.md) · [Agent skill](skills/blob/SKILL.md) |
-| Storage | [Providers and recovery](spec/STORAGE.md) |
+| Storage | [Providers and recovery](spec/STORAGE.md) · [Cloud coding sessions](spec/CLOUD-SESSIONS.md) |
 | Inspection | [Activity logs, version diffs and cleanup](spec/INSPECTION.md) |
 | Reference | [MCP](spec/MCP.md) · [Storage format](spec/FORMAT.md) · [Design](DECISIONS.md) |
 | Validation | [Verification](spec/VERIFICATION.md) · [Benchmarks](spec/PERFORMANCE.md) |

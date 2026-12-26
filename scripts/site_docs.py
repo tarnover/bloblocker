@@ -21,6 +21,7 @@ PAGES = {
     'spec/SYMBIONT.md': ('symbiont', 'Pair with Symbiont', 'Share encrypted task state through Symbiont policies, scoped Blob tokens, pinned handoffs and correlated run journals.'),
     'spec/INSPECTION.md': ('inspection', 'Inspect saved work', 'Inspect local agent activity, compare retained Blob versions and apply configured retention without an AI agent.'),
     'spec/STORAGE.md': ('storage', 'Storage & recovery', 'Choose local or S3-compatible storage, connect another machine, and recover your locker.'),
+    'spec/CLOUD-SESSIONS.md': ('cloud-sessions', 'Cloud coding sessions', 'Run Blob inside Claude Code on the web with a dedicated S3 locker, so cloud sessions can save and resume work.'),
     'skills/blob/SKILL.md': ('agent-skill', 'Agent skill', 'The Blob workflow for saving findings, checkpointing tasks, and resuming work across agents.'),
     'spec/MCP.md': ('mcp', 'MCP tools', 'The five Blob MCP tools, their inputs and outputs, version checks, and task checkpoint format.'),
     'spec/FORMAT.md': ('format', 'Storage format', 'Blob storage records, catalogue layout, version identifiers, and interoperability details.'),
