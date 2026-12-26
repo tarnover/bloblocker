@@ -133,47 +133,6 @@ pub fn expired(meta: &Meta) -> bool {
     })
 }
 
-#[cfg(test)]
-mod time_tests {
-    use super::*;
-    #[test]
-    fn ttl_units_and_utc_serialization_are_compatible() {
-        for (text, seconds) in [
-            ("7d", 604800),
-            ("90 days", 7776000),
-            ("1h 12min 5s", 4325),
-            ("1month", 2630016),
-            ("1y", 31557600),
-            ("2wk", 1209600),
-            ("0s", 0),
-        ] {
-            assert_eq!(
-                ttl_duration(text).unwrap().whole_seconds(),
-                seconds,
-                "{text}"
-            );
-        }
-        assert_eq!(ttl_duration("1.5s").unwrap().whole_milliseconds(), 1500);
-        assert_eq!(ttl_duration("1ms").unwrap().whole_nanoseconds(), 1_000_000);
-        assert_eq!(
-            expires(Some("2026-12-16T12:34:56.789123-08:00"))
-                .unwrap()
-                .unwrap(),
-            "2026-12-16T20:34:56.789Z"
-        );
-        for invalid in [
-            "",
-            "7",
-            "-1d",
-            "inf",
-            "1e99d",
-            "99999999999999999999y",
-            "tomorrow",
-        ] {
-            assert!(expires(Some(invalid)).is_err(), "{invalid}");
-        }
-    }
-}
 #[derive(Default, Clone, Deserialize, Serialize)]
 pub struct PutOptions {
     pub content_type: Option<String>,
@@ -1782,4 +1741,45 @@ async fn backoff(attempt: u32) {
         (1u64 << attempt.min(7)) + jitter,
     ))
     .await;
+}
+#[cfg(test)]
+mod time_tests {
+    use super::*;
+    #[test]
+    fn ttl_units_and_utc_serialization_are_compatible() {
+        for (text, seconds) in [
+            ("7d", 604800),
+            ("90 days", 7776000),
+            ("1h 12min 5s", 4325),
+            ("1month", 2630016),
+            ("1y", 31557600),
+            ("2wk", 1209600),
+            ("0s", 0),
+        ] {
+            assert_eq!(
+                ttl_duration(text).unwrap().whole_seconds(),
+                seconds,
+                "{text}"
+            );
+        }
+        assert_eq!(ttl_duration("1.5s").unwrap().whole_milliseconds(), 1500);
+        assert_eq!(ttl_duration("1ms").unwrap().whole_nanoseconds(), 1_000_000);
+        assert_eq!(
+            expires(Some("2026-12-16T12:34:56.789123-08:00"))
+                .unwrap()
+                .unwrap(),
+            "2026-12-16T20:34:56.789Z"
+        );
+        for invalid in [
+            "",
+            "7",
+            "-1d",
+            "inf",
+            "1e99d",
+            "99999999999999999999y",
+            "tomorrow",
+        ] {
+            assert!(expires(Some(invalid)).is_err(), "{invalid}");
+        }
+    }
 }
