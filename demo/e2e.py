@@ -107,26 +107,17 @@ def main():
    assert artifact['uri']==pinned and artifact['version']==1 and artifact['size']==len('Original evidence')
    assert artifact['written_by']=='claude-code' and artifact['sha256']==hashlib.sha256(b'Original evidence').hexdigest()
    assert codex.tool('blob_get',{'uri':artifact['uri']})['content']=='Original evidence'
-   # Existing checkpoint documents may still have floating references.
-   legacy={**loaded['checkpoint'],'task':'legacy-handoff','artifacts':[{'uri':evidence['uri']}]}
-   claude.tool('blob_put',{'namespace':'checkpoints','name':'legacy-handoff','content':json.dumps(legacy),'content_type':'application/vnd.blob.checkpoint+json','tags':['checkpoint','status:in_progress'],'if_version':0})
-   previous=codex.tool('blob_resume',{'task':'legacy-handoff'})
-   assert previous['checkpoint']['artifacts'][0]['uri']==evidence['uri']
-   assert previous['artifacts'][0]['uri']==evidence['uri']+'@2' and previous['artifacts'][0]['version']==2
+   # Only blob_checkpoint may save checkpoints; lockerd's tests cover older documents.
+   claude.tool('blob_put',{'namespace':'checkpoints','name':'forged','content':json.dumps(loaded['checkpoint']),'content_type':'application/vnd.blob.checkpoint+json'},error='invalid_argument')
+   claude.tool('blob_put',{'namespace':'projects/handoff','name':'long-type','content':'x','content_type':'t'*256},error='invalid_argument')
+   claude.tool('blob_checkpoint',{**handoff,'task':'too-long','summary':'s'*(256*1024)},error='too_large')
    # History limits must not drop evidence that an unfinished checkpoint pins.
    cli('ns','config','projects/handoff','--max-versions','1')
    codex.tool('blob_put',{'namespace':'projects/handoff','name':'evidence.md','content':'Third revision','if_version':2})
    cli('gc')
    assert codex.tool('blob_get',{'uri':pinned})['content']=='Original evidence'
    codex.tool('blob_get',{'uri':evidence['uri']+'@2'},error='not_found')
-   # A malformed checkpoint must not hide the readable ones.
-   broken=claude.tool('blob_put',{'namespace':'checkpoints','name':'broken','content':'not json','content_type':'application/vnd.blob.checkpoint+json'})
-   listing=codex.tool('blob_resume',{})
-   assert {c['task'] for c in listing['checkpoints']}=={'versioned-handoff','legacy-handoff'}
-   assert listing['unreadable']==[{'uri':broken['uri'],'name':'broken','version':1,'written_by':'claude-code'}]
-   codex.tool('blob_resume',{'task':'broken'},error='invalid_argument')
-   cli('rm','checkpoints/broken')
-   assert 'unreadable' not in codex.tool('blob_resume',{})
+   assert [c['task'] for c in codex.tool('blob_resume',{})['checkpoints']]==['versioned-handoff']
    handoff.update(status='done',if_version=1,artifacts=[{'uri':pinned}])
    assert codex.tool('blob_checkpoint',handoff)['version']==2
    claude.tool('blob_checkpoint',handoff,error='conflict')
@@ -153,12 +144,6 @@ def main():
    assert mixed['checkpoint']['artifacts'][0]['description']=='First'
    assert mixed['artifacts'][1]=={'uri':expected[1],'exists':False,'accessible':False}
    assert all(mixed['artifacts'][i]['exists'] for i in [0,2,3])
-   stored={**mixed['checkpoint'],'artifacts':[*mixed['checkpoint']['artifacts'],{'uri':pinned}]}
-   codex.tool('blob_put',{'namespace':'checkpoints','name':'batch-handoff','content':json.dumps(stored),
-                        'content_type':'application/vnd.blob.checkpoint+json','if_version':1})
-   mixed=claude.tool('blob_resume',{'task':'batch-handoff'})
-   assert [item['uri'] for item in mixed['artifacts']]==[*expected,pinned]
-   assert mixed['artifacts'][-1]=={'uri':pinned,'exists':False}
    ck['artifacts']=[{'uri':'blob://projects/sample-app/blb_aaaaaaaaaaaaaaaa'}]
    codex.tool('blob_checkpoint',ck,error='invalid_argument')
    ranged=codex.tool('blob_get',{'uri':first['uri'],'bytes':[2,19]});assert ranged['content']==text.encode()[2:19].decode()

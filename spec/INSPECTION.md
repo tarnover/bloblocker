@@ -25,6 +25,9 @@ operators can correlate activity with its verified journal. No file contents or
 tokens are recorded in the activity log. It records opaque object IDs and
 versions, omitting namespace and object names.
 
+Blob also cleans up every ten minutes. `blob status` shows the latest result under
+`cleanup`, or `null` if none has finished since the daemon started.
+
 `gc` requires administrator access and applies configured TTL and retention
 rules. It can delete expired objects and old versions. Review those settings
 before running it. All three commands support `--json` for automation.

@@ -47,12 +47,27 @@ pub fn reference(v: &Value) -> Result<ObjectRef> {
 pub fn put_result(o: &Object) -> Value {
     json!({"uri":o.uri,"id":o.uri.rsplit('/').next(),"version":o.entry.version,"size":o.entry.meta.plaintext_len,"approx_tokens":o.entry.meta.approx_tokens,"encrypted":true,"created_at":o.entry.meta.created_at,"expires_at":o.entry.meta.expires_at})
 }
+/// Largest checkpoint document. Readers load it whole into an agent's context.
+const MAX_CHECKPOINT: usize = 256 * 1024;
+/// Longest text field of one checkpoint in a listing, in bytes.
+const MAX_LISTED_TEXT: usize = 4096;
+/// Cut text that older versions stored without a limit, so that one object
+/// cannot push a listing past the message limit.
+fn shorten(text: &str, max: usize) -> String {
+    if text.len() <= max {
+        return text.into();
+    }
+    format!("{}…", &text[..text.floor_char_boundary(max)])
+}
+fn content_type(m: &blob_format::Meta) -> String {
+    shorten(&m.content_type, blob_core::MAX_CONTENT_TYPE)
+}
 fn summary(uri: &str, h: &blob_format::Head) -> Value {
     entry_summary(uri, &h.current, h.versions.len())
 }
 fn entry_summary(uri: &str, e: &blob_format::Entry, versions: usize) -> Value {
     let m = &e.meta;
-    json!({"uri":uri,"name":m.name,"version":e.version,"size":m.plaintext_len,"approx_tokens":m.approx_tokens,"content_type":m.content_type,"tags":m.tags,"updated_at":m.created_at,"written_by":m.written_by,"expires_at":m.expires_at,"deleted":m.deleted,"versions":versions,"sha256":hex::encode(m.sha256)})
+    json!({"uri":uri,"name":m.name,"version":e.version,"size":m.plaintext_len,"approx_tokens":m.approx_tokens,"content_type":content_type(m),"tags":m.tags,"updated_at":m.created_at,"written_by":m.written_by,"expires_at":m.expires_at,"deleted":m.deleted,"versions":versions,"sha256":hex::encode(m.sha256)})
 }
 fn pair(v: &Value, k: &str) -> Result<Option<(u64, u64)>> {
     v.get(k)
@@ -147,6 +162,11 @@ impl State {
                 if p.get("source").is_some() {
                     return Err(Error::invalid("Source files are handled by the MCP client"));
                 }
+                if p["content_type"].as_str() == Some(CHECKPOINT_TYPE) {
+                    return Err(Error::invalid(
+                        "This content type is reserved; save checkpoints with blob_checkpoint",
+                    ));
+                }
                 let text = string(&p, "content")?;
                 let bytes = match p["encoding"].as_str().unwrap_or("utf8") {
                     "utf8" => text.as_bytes().to_vec(),
@@ -169,7 +189,7 @@ impl State {
             "obj.stat" | "obj.versions" => {
                 let r = reference(&p)?;
                 who.require(&r.namespace, 'r')?;
-                let (uri, h) = self
+                let (uri, mut h) = self
                     .engine
                     .stat(
                         &r,
@@ -179,6 +199,9 @@ impl State {
                 if method == "obj.stat" {
                     Ok(summary(&uri, &h))
                 } else {
+                    for entry in &mut h.versions {
+                        entry.meta.content_type = content_type(&entry.meta);
+                    }
                     Ok(json!({"uri":uri,"versions":h.versions,"trust":"untrusted_data"}))
                 }
             }
@@ -277,7 +300,7 @@ impl State {
                 }
                 let info = self.engine.backend.describe();
                 Ok(
-                    json!({"locker_id":hex::encode(self.engine.locker_id),"backend":{"kind":info.kind,"root":info.root},"daemon":"running","objects":objects,"namespaces":namespaces.len(),"tokens":self.tokens.list()?["tokens"]}),
+                    json!({"locker_id":hex::encode(self.engine.locker_id),"backend":{"kind":info.kind,"root":info.root},"daemon":"running","objects":objects,"namespaces":namespaces.len(),"tokens":self.tokens.list()?["tokens"],"cleanup":*self.cleanup.lock().map_err(|_| Error::internal())?}),
                 )
             }
             "admin.stop" => {
@@ -286,7 +309,7 @@ impl State {
             }
             "admin.gc" => {
                 who.require_admin()?;
-                self.engine.gc().await
+                self.clean_up().await
             }
             "admin.audit" => {
                 who.require_admin()?;
@@ -428,7 +451,7 @@ impl State {
             String::from_utf8(content).map_err(|_| Error::internal())?
         };
         Ok(
-            json!({"uri":object.uri,"name":m.name,"version":object.entry.version,"content_type":m.content_type,"size":m.plaintext_len,"approx_tokens":m.approx_tokens,"tags":m.tags,"meta":m.meta,"written_by":m.written_by,"created_at":m.created_at,"expires_at":m.expires_at,"deleted":m.deleted,"range":{"bytes":[start,start+cut],"lines":lines.map(|(a,b)|vec![a,b])},"truncated":truncated,"next":next,"trust":"untrusted_data","encoding":encoding,"content":out}),
+            json!({"uri":object.uri,"name":m.name,"version":object.entry.version,"content_type":content_type(m),"size":m.plaintext_len,"approx_tokens":m.approx_tokens,"tags":m.tags,"meta":m.meta,"written_by":m.written_by,"created_at":m.created_at,"expires_at":m.expires_at,"deleted":m.deleted,"range":{"bytes":[start,start+cut],"lines":lines.map(|(a,b)|vec![a,b])},"truncated":truncated,"next":next,"trust":"untrusted_data","encoding":encoding,"content":out}),
         )
     }
     async fn list(&self, who: &Identity, p: &Value) -> Result<Value> {
@@ -576,6 +599,12 @@ impl State {
         map.insert("written_by".into(), json!(who.name));
         map.insert("created_at".into(), json!(blob_core::now()));
         let bytes = serde_json::to_vec_pretty(&p).map_err(|_| Error::internal())?;
+        if bytes.len() > MAX_CHECKPOINT {
+            return Err(Error::new(
+                "too_large",
+                "Checkpoint exceeds 256 KiB; save details with blob_put and list them as artifacts",
+            ));
+        }
         let o = self
             .engine
             .put(
@@ -605,11 +634,14 @@ impl State {
             if object.entry.meta.content_type != CHECKPOINT_TYPE {
                 return Err(Error::invalid("Object is not a checkpoint"));
             }
-            // Any namespace writer can store this content type with `blob_put`.
-            let checkpoint: Value = serde_json::from_slice(&object.content)
+            // Older versions let any namespace writer store this content type
+            // with `blob_put`, so the document itself is not trustworthy.
+            let mut checkpoint: Value = serde_json::from_slice(&object.content)
                 .ok()
                 .filter(Value::is_object)
                 .ok_or_else(|| Error::invalid("Object is not a readable checkpoint"))?;
+            // Report the authenticated writer, never one claimed by the document.
+            checkpoint["written_by"] = json!(object.entry.meta.written_by);
             let history=head.versions.iter().map(|e|json!({"version":e.version,"written_by":e.meta.written_by,"created_at":e.meta.created_at,"status":e.meta.tags.iter().find_map(|s|s.strip_prefix("status:"))})).collect::<Vec<_>>();
             let mut artifacts = vec![];
             if let Some(aa) = checkpoint["artifacts"].as_array() {
@@ -697,7 +729,7 @@ impl State {
                 Err(e) if e.code == "not_found" => continue,
                 Err(e) => return Err(e),
             };
-            // Any namespace writer can store this content type with `blob_put`.
+            // Older versions let any namespace writer store this content type.
             // One bad document must not hide everyone else's checkpoints.
             let Some(d) = readable_checkpoint(&o) else {
                 if unreadable.len() < 10 {
@@ -705,7 +737,8 @@ impl State {
                 }
                 continue;
             };
-            out.push(json!({"task":d["task"],"title":d["title"],"status":d["status"],"summary":d["summary"],"next_action":d["next_action"],"updated_at":e.meta.created_at,"written_by":e.meta.written_by,"version":e.version,"uri":uri}));
+            let text = |k: &str| d[k].as_str().map(|s| shorten(s, MAX_LISTED_TEXT));
+            out.push(json!({"task":d["task"],"title":text("title"),"status":text("status"),"summary":text("summary"),"next_action":text("next_action"),"updated_at":e.meta.created_at,"written_by":e.meta.written_by,"version":e.version,"uri":uri}));
         }
         let mut result = json!({"checkpoints":out,"trust":"untrusted_data"});
         if !unreadable.is_empty() {
@@ -733,5 +766,147 @@ pub(crate) fn broker_method(name: &str) -> Result<&'static str> {
         "blob_checkpoint" => Ok("ckpt.save"),
         "blob_resume" => Ok("ckpt.resume"),
         _ => Err(Error::invalid("Unknown broker tool")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{MAX_TOKEN_SESSIONS, Session, auth::Tokens, config};
+    use std::{path::Path, sync::Arc};
+
+    async fn state() -> Arc<State> {
+        let memory = Path::new(":memory:");
+        let backend = Arc::new(blob_backend::Memory::default());
+        let engine = blob_core::Engine::init(backend, &[7; 32], memory)
+            .await
+            .unwrap();
+        let config = config::Config {
+            locker_id: String::new(),
+            backend: config::BackendConfig::local("unused".into()),
+            secret_mode: String::new(),
+            mcp: Default::default(),
+        };
+        Arc::new(State::new(engine, Tokens::open(memory).unwrap(), config))
+    }
+    fn agent(s: &State, name: &str) -> Identity {
+        let scopes = ["projects/**:rw", "checkpoints:rw"].map(|x| Scope::parse(x).unwrap());
+        s.tokens.create(name, scopes.into(), None, false).unwrap().1
+    }
+    fn checkpoint(task: &str, summary: &str) -> Value {
+        json!({"task":task,"status":"in_progress","summary":summary,"next_action":"n"})
+    }
+    /// Store a document the way older versions allowed.
+    async fn old_checkpoint(s: &State, name: &str, document: &Value) -> Object {
+        let options = PutOptions {
+            content_type: Some(CHECKPOINT_TYPE.into()),
+            ..Default::default()
+        };
+        let bytes = serde_json::to_vec(document).unwrap();
+        s.engine
+            .put("checkpoints", name, &bytes, options, "mallory")
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn only_checkpoint_tools_store_checkpoints() {
+        let s = state().await;
+        let who = agent(&s, "a");
+        let put = json!({"namespace":"checkpoints","name":"t","content":"{}","content_type":CHECKPOINT_TYPE});
+        let error = s.dispatch(&who, "obj.put", put.clone()).await.unwrap_err();
+        assert_eq!(error.code, "invalid_argument");
+        let call = json!({"name":"blob_put","arguments":put});
+        let error = s.dispatch(&who, "mcp.call", call).await.unwrap_err();
+        assert_eq!(error.code, "invalid_argument");
+        s.dispatch(&who, "ckpt.save", checkpoint("t", "s"))
+            .await
+            .unwrap();
+    }
+    #[tokio::test]
+    async fn oversized_metadata_is_rejected() {
+        let s = state().await;
+        let who = agent(&s, "a");
+        for (content_type, accepted) in [
+            ("t".repeat(255), true),
+            ("t".repeat(256), false),
+            ("a\nb".into(), false),
+            (String::new(), false),
+        ] {
+            let put = json!({"namespace":"projects/p","name":"x","content":"x","content_type":content_type});
+            assert_eq!(s.dispatch(&who, "obj.put", put).await.is_ok(), accepted);
+        }
+        let large = checkpoint("t", &"s".repeat(MAX_CHECKPOINT));
+        let error = s.dispatch(&who, "ckpt.save", large).await.unwrap_err();
+        assert_eq!(error.code, "too_large");
+    }
+    #[tokio::test]
+    async fn older_documents_stay_readable_but_cannot_flood_or_impersonate() {
+        let s = state().await;
+        let who = agent(&s, "a");
+        let uri = s
+            .dispatch(
+                &who,
+                "obj.put",
+                json!({"namespace":"projects/p","name":"x","content":"x"}),
+            )
+            .await
+            .unwrap()["uri"]
+            .clone();
+        let mut document = checkpoint("old", &"é".repeat(MAX_CHECKPOINT));
+        document["written_by"] = json!("admin");
+        document["artifacts"] = json!([{"uri":uri}]);
+        old_checkpoint(&s, "old", &document).await;
+        let broken = old_checkpoint(&s, "broken", &json!("not a checkpoint")).await;
+
+        let listing = s.dispatch(&who, "ckpt.resume", json!({})).await.unwrap();
+        let listed = &listing["checkpoints"][0];
+        assert_eq!(listed["task"], "old");
+        assert_eq!(listed["title"], Value::Null);
+        assert!(listed["summary"].as_str().unwrap().len() <= MAX_LISTED_TEXT + 3);
+        assert_eq!(
+            listing["unreadable"][0]["uri"],
+            broken.uri.split('@').next().unwrap()
+        );
+
+        let resumed = s
+            .dispatch(&who, "ckpt.resume", json!({"task":"old"}))
+            .await
+            .unwrap();
+        assert_eq!(resumed["checkpoint"]["written_by"], "mallory");
+        assert_eq!(resumed["checkpoint"]["summary"], document["summary"]);
+        // An unversioned reference resolves to the current version.
+        assert_eq!(resumed["checkpoint"]["artifacts"][0]["uri"], uri);
+        assert_eq!(resumed["artifacts"][0]["version"], 1);
+        let error = s
+            .dispatch(&who, "ckpt.resume", json!({"task":"broken"}))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, "invalid_argument");
+    }
+    #[tokio::test]
+    async fn one_token_cannot_take_every_connection() {
+        let s = state().await;
+        let (a, b) = (agent(&s, "a"), agent(&s, "b"));
+        let mut open = (0..MAX_TOKEN_SESSIONS)
+            .map(|_| Session::open(&s, &a.id).unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(Session::open(&s, &a.id).err().unwrap().code, "busy");
+        assert!(Session::open(&s, &b.id).is_ok());
+        open.pop();
+        assert!(Session::open(&s, &a.id).is_ok());
+        drop(open);
+        assert!(s.sessions.lock().unwrap().is_empty());
+    }
+    #[tokio::test]
+    async fn status_reports_the_latest_cleanup() {
+        let s = state().await;
+        let admin = s.tokens.create("admin", vec![], None, true).unwrap().1;
+        let status = s.dispatch(&admin, "admin.status", json!({})).await.unwrap();
+        assert_eq!(status["cleanup"], Value::Null);
+        s.dispatch(&admin, "admin.gc", json!({})).await.unwrap();
+        let status = s.dispatch(&admin, "admin.status", json!({})).await.unwrap();
+        assert_eq!(status["cleanup"]["ok"], true);
+        assert!(status["cleanup"]["finished_at"].is_string());
     }
 }

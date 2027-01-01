@@ -831,9 +831,18 @@ impl Engine {
                 );
                 let mut live = BTreeSet::new();
                 let mut pins = None;
-                for (id, reference) in &mut cat.objects {
-                    let obj = object_id(id)?;
-                    let mut head = self.immutable_head(&keys, &obj, reference).await?;
+                let keys_ref = &keys;
+                let heads = stream::iter(cat.objects.clone())
+                    .map(|(id, reference)| async move {
+                        let obj = object_id(&id)?;
+                        let head = self.immutable_head(keys_ref, &obj, &reference).await?;
+                        Ok::<_, Error>((obj, head))
+                    })
+                    .buffered(8)
+                    .try_collect::<Vec<_>>()
+                    .await?;
+                // Same map, same order: each head belongs to its reference.
+                for (reference, (obj, mut head)) in cat.objects.values_mut().zip(heads) {
                     if !cat.config.append_only {
                         let old_tombstone = head.current.meta.deleted
                             && OffsetDateTime::parse(&head.current.meta.created_at, &Rfc3339)

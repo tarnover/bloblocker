@@ -6,7 +6,11 @@ mod service;
 mod transfer;
 use blob_ipc::{Error, Request, Result};
 use serde_json::{Value, json};
-use std::{io::Write, sync::Arc};
+use std::{
+    collections::HashMap,
+    io::Write,
+    sync::{Arc, Mutex},
+};
 #[cfg(windows)]
 use tokio::net::windows::named_pipe::NamedPipeServer as Stream;
 #[cfg(unix)]
@@ -36,6 +40,73 @@ pub struct State {
     pub tokens: auth::Tokens,
     pub config: config::Config,
     pub stop: Notify,
+    /// Open connections by token ID.
+    sessions: Mutex<HashMap<String, usize>>,
+    /// Outcome of the latest cleanup in this daemon process.
+    cleanup: Mutex<Option<Value>>,
+}
+/// Connections the daemon serves at once, in total and for one token. The
+/// second limit keeps one agent from locking out the others.
+const MAX_SESSIONS: usize = 64;
+const MAX_TOKEN_SESSIONS: usize = 16;
+impl State {
+    pub fn new(engine: blob_core::Engine, tokens: auth::Tokens, config: config::Config) -> Self {
+        Self {
+            engine,
+            tokens,
+            config,
+            stop: Notify::new(),
+            sessions: Mutex::default(),
+            cleanup: Mutex::default(),
+        }
+    }
+    /// Collect garbage and record the outcome for `admin.status`.
+    async fn clean_up(&self) -> Result<Value> {
+        let result = self.engine.gc().await;
+        let mut outcome = match &result {
+            Ok(counts) => {
+                json!({"ok":true,"tombstoned":counts["tombstoned"],"pruned":counts["pruned"]})
+            }
+            Err(e) => json!({"ok":false,"error":e.code}),
+        };
+        outcome["finished_at"] = json!(blob_core::now());
+        *self.cleanup.lock().map_err(|_| Error::internal())? = Some(outcome);
+        result
+    }
+}
+/// One of a token's connections, released on drop.
+struct Session {
+    state: Arc<State>,
+    token: String,
+}
+impl Session {
+    fn open(state: &Arc<State>, token: &str) -> Result<Self> {
+        let mut sessions = state.sessions.lock().map_err(|_| Error::internal())?;
+        let open = sessions.entry(token.to_owned()).or_default();
+        if *open >= MAX_TOKEN_SESSIONS {
+            return Err(Error::new(
+                "busy",
+                "This token has too many open connections; close one or retry shortly",
+            ));
+        }
+        *open += 1;
+        Ok(Self {
+            state: state.clone(),
+            token: token.to_owned(),
+        })
+    }
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        if let Ok(mut sessions) = self.state.sessions.lock()
+            && let Some(open) = sessions.get_mut(&self.token)
+        {
+            *open -= 1;
+            if *open == 0 {
+                sessions.remove(&self.token);
+            }
+        }
+    }
 }
 pub async fn run(master: Option<blob_crypto::Secret>) -> Result<()> {
     let home = blob_client::home()?;
@@ -75,12 +146,11 @@ pub async fn run(master: Option<blob_crypto::Secret>) -> Result<()> {
         .map_err(blob_core::backend_error)?;
     }
     blob_backend::private_file(&home.join("cache.sqlite")).map_err(|_| Error::internal())?;
-    let state = Arc::new(State {
+    let state = Arc::new(State::new(
         engine,
-        tokens: auth::Tokens::open(&home.join("cache.sqlite"))?,
-        config: cfg,
-        stop: Notify::new(),
-    });
+        auth::Tokens::open(&home.join("cache.sqlite"))?,
+        cfg,
+    ));
     // Finish a credential rotation interrupted after publishing its replacement.
     // Use the local credential, never an inherited agent BLOB_TOKEN.
     let admin = if home.join("admin.keyring").exists() {
@@ -126,13 +196,25 @@ pub async fn run(master: Option<blob_crypto::Secret>) -> Result<()> {
         &home.join("run/daemon.pid"),
         std::process::id().to_string().as_bytes(),
     )?;
-    let slots = Arc::new(Semaphore::new(64));
+    let slots = Arc::new(Semaphore::new(MAX_SESSIONS));
     let mut connections = tokio::task::JoinSet::new();
-    let mut gc = tokio::time::interval(std::time::Duration::from_secs(600));
-    gc.tick().await;
+    // Cleanup reads every object record, which can take minutes on remote
+    // storage. Run it beside the accept loop so that clients can still connect.
+    let cleaner = state.clone();
+    let cleanup = tokio::spawn(async move {
+        let mut timer = tokio::time::interval(std::time::Duration::from_secs(600));
+        timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        timer.tick().await;
+        loop {
+            timer.tick().await;
+            let _ = cleaner.clean_up().await;
+        }
+    });
     loop {
-        tokio::select! {_ = state.stop.notified()=>break,_=tokio::signal::ctrl_c()=>break,_=gc.tick()=>{let _=state.engine.gc().await;},accepted=listener.accept()=>{let(stream,_)=accepted.map_err(|_|Error::internal())?;let Ok(permit)=slots.clone().try_acquire_owned()else{continue};let s=state.clone();connections.spawn(async move{let _permit=permit;let _=serve(stream,s).await;});},Some(_)=connections.join_next(),if !connections.is_empty()=>{}}
+        tokio::select! {_ = state.stop.notified()=>break,_=tokio::signal::ctrl_c()=>break,accepted=listener.accept()=>{let(stream,_)=accepted.map_err(|_|Error::internal())?;let Ok(permit)=slots.clone().try_acquire_owned()else{continue};let s=state.clone();connections.spawn(async move{let _permit=permit;let _=serve(stream,s).await;});},Some(_)=connections.join_next(),if !connections.is_empty()=>{}}
     }
+    cleanup.abort();
+    let _ = cleanup.await;
     connections.abort_all();
     while connections.join_next().await.is_some() {}
     drop(listener);
@@ -179,6 +261,13 @@ async fn serve(stream: Stream, state: Arc<State>) -> Result<()> {
         .authenticate(first.params["token"].as_str().unwrap_or(""));
     let who = match identity {
         Ok(w) => w,
+        Err(e) => {
+            send(&mut stream, first.id, Err(e)).await?;
+            return Ok(());
+        }
+    };
+    let _session = match Session::open(&state, &who.id) {
+        Ok(session) => session,
         Err(e) => {
             send(&mut stream, first.id, Err(e)).await?;
             return Ok(());
