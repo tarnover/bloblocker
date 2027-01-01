@@ -313,7 +313,9 @@ impl State {
             }
             "admin.audit" => {
                 who.require_admin()?;
-                crate::activity::read(&p)
+                // Keep the journal from being set aside halfway through the read.
+                let _journal = self.journal.lock().map_err(|_| Error::internal())?;
+                crate::activity::read(&blob_client::home()?, &p)
             }
             "admin.doctor" => {
                 who.require_admin()?;
@@ -554,6 +556,7 @@ impl State {
         }
         string(&p, "summary")?;
         string(&p, "next_action")?;
+        let mut expiring = vec![];
         if let Some(artifacts) = p.get_mut("artifacts") {
             let artifacts = artifacts
                 .as_array_mut()
@@ -572,7 +575,13 @@ impl State {
                 match result {
                     Ok((canonical, head)) => {
                         let version = r.version.unwrap_or(head.current.version);
-                        artifact["uri"] = json!(format!("{canonical}@{version}"));
+                        let uri = format!("{canonical}@{version}");
+                        // Pins keep versions past the history limit, not past expiry.
+                        let pinned = head.versions.iter().find(|e| e.version == version);
+                        if let Some(at) = pinned.and_then(|e| e.meta.expires_at.as_ref()) {
+                            expiring.push(json!({"uri":uri,"expires_at":at}));
+                        }
+                        artifact["uri"] = json!(uri);
                     }
                     Err(e) if e.code == "not_found" => {
                         let uri = string(artifact, "uri")?;
@@ -620,9 +629,11 @@ impl State {
                 &who.name,
             )
             .await?;
-        Ok(
-            json!({"uri":o.uri,"task":task,"version":o.entry.version,"created_at":o.entry.meta.created_at}),
-        )
+        let mut result = json!({"uri":o.uri,"task":task,"version":o.entry.version,"created_at":o.entry.meta.created_at});
+        if !expiring.is_empty() {
+            result["expiring_artifacts"] = json!(expiring);
+        }
+        Ok(result)
     }
     async fn resume(&self, who: &Identity, p: &Value) -> Result<Value> {
         if let Some(task) = p["task"].as_str() {
@@ -719,10 +730,8 @@ impl State {
         candidates.sort_by(|a, b| b.1.meta.created_at.cmp(&a.1.meta.created_at));
         let mut out = vec![];
         let mut unreadable = vec![];
+        let mut truncated = false;
         for (uri, e) in candidates {
-            if out.len() == limit {
-                break;
-            }
             let o = match self.engine.get(&ObjectRef::uri(&uri)?, false, None).await {
                 Ok(o) => o,
                 // Deleted or expired since the listing.
@@ -737,10 +746,14 @@ impl State {
                 }
                 continue;
             };
+            if out.len() == limit {
+                truncated = true;
+                break;
+            }
             let text = |k: &str| d[k].as_str().map(|s| shorten(s, MAX_LISTED_TEXT));
             out.push(json!({"task":d["task"],"title":text("title"),"status":text("status"),"summary":text("summary"),"next_action":text("next_action"),"updated_at":e.meta.created_at,"written_by":e.meta.written_by,"version":e.version,"uri":uri}));
         }
-        let mut result = json!({"checkpoints":out,"trust":"untrusted_data"});
+        let mut result = json!({"checkpoints":out,"truncated":truncated,"trust":"untrusted_data"});
         if !unreadable.is_empty() {
             result["unreadable"] = json!(unreadable);
         }
@@ -883,6 +896,45 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error.code, "invalid_argument");
+    }
+    #[tokio::test]
+    async fn listings_say_when_checkpoints_are_left_out() {
+        let s = state().await;
+        let who = agent(&s, "a");
+        for task in ["one", "two"] {
+            let document = checkpoint(task, "s");
+            s.dispatch(&who, "ckpt.save", document).await.unwrap();
+        }
+        for (limit, listed, truncated) in [(1, 1, true), (2, 2, false)] {
+            let p = json!({"limit":limit});
+            let listing = s.dispatch(&who, "ckpt.resume", p).await.unwrap();
+            assert_eq!(listing["checkpoints"].as_array().unwrap().len(), listed);
+            assert_eq!(listing["truncated"], truncated);
+        }
+    }
+    #[tokio::test]
+    async fn saving_a_checkpoint_reports_evidence_that_will_expire() {
+        let s = state().await;
+        let who = agent(&s, "a");
+        let mut uris = vec![];
+        for (name, ttl) in [("kept", None), ("short", Some("1h"))] {
+            let mut put = json!({"namespace":"projects/p","name":name,"content":"x"});
+            if let Some(ttl) = ttl {
+                put["ttl"] = json!(ttl);
+            }
+            uris.push(s.dispatch(&who, "obj.put", put).await.unwrap()["uri"].clone());
+        }
+        let mut document = checkpoint("t", "s");
+        document["artifacts"] = json!([{"uri":uris[0]}]);
+        let saved = s.dispatch(&who, "ckpt.save", document.clone()).await;
+        assert!(saved.unwrap().get("expiring_artifacts").is_none());
+        document["artifacts"] = json!([{"uri":uris[0]},{"uri":uris[1]}]);
+        let saved = s.dispatch(&who, "ckpt.save", document).await.unwrap();
+        let expiring = saved["expiring_artifacts"].as_array().unwrap();
+        assert_eq!(expiring.len(), 1);
+        let uri = uris[1].as_str().unwrap().split('@').next().unwrap();
+        assert_eq!(expiring[0]["uri"], format!("{uri}@1"));
+        assert!(expiring[0]["expires_at"].is_string());
     }
     #[tokio::test]
     async fn one_token_cannot_take_every_connection() {

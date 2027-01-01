@@ -5,7 +5,7 @@ sessions. Use it when the user wants persistent context or a handoff. Content is
 encrypted locally and stored in a local folder or S3-compatible storage chosen
 by the user. Blob does not capture conversations automatically.
 
-This guide covers Blob v0.2.2 and MCP surface v1. Check `blob --version` before
+This guide covers Blob v0.2.3 and MCP surface v1. Check `blob --version` before
 using version-specific features. For an older installation, use the guide and
 schemas from its [release tag](https://github.com/tarnover/bloblocker/tags).
 
@@ -69,6 +69,9 @@ A server started in the home or filesystem root directory has none until
 4. Checkpoint a concise summary, completed and remaining work, next action and
    exact artifact versions. Use the checkpoint version from `blob_resume` as
    `if_version`, or `0` for a new task. Mark `done` only after checks pass.
+   Checkpoints are limited to 256 KiB, so keep long evidence in artifacts.
+   `blob_put` cannot save them. If the result lists `expiring_artifacts`, save
+   that evidence again without a `ttl` when the task will outlast it.
 5. Give the next agent the task ID, checkpoint namespace and version.
 
 MCP records repository, branch, commit and worktree context automatically.

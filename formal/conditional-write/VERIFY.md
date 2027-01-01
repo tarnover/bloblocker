@@ -149,6 +149,10 @@ counts below, all 17 model faults fired, both Rust fault patches failed their
 target tests and passed after removal, and the 11 regenerated Local and catalogue
 traces replayed. The S3 traces were not regenerated; the S3 backend did not change.
 
+Saving a checkpoint also reports which pinned versions have an expiry date. It uses
+the heads that the save already read and adds no storage request, so no step
+changed. The Local and catalogue traces were regenerated; CI replays them against the model.
+
 ## Bounds and results
 
 | Configuration | Bounds | States / depth |
@@ -319,7 +323,7 @@ covered:
   - crates/blob-backend/src/s3.rs a8fa3e59d111
     > async fn put(&self,
     > async fn delete(&self,
-  - crates/lockerd/src/service.rs 0c1af2f752a0
+  - crates/lockerd/src/service.rs 093f2bf6ec15
     > let if_version = p
     > async fn resume(&self,
   - Cargo.toml a2adb9d4f306

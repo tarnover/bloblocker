@@ -44,6 +44,7 @@ pub struct State {
     sessions: Mutex<HashMap<String, usize>>,
     /// Outcome of the latest cleanup in this daemon process.
     cleanup: Mutex<Option<Value>>,
+    journal: Mutex<activity::Journal>,
 }
 /// Connections the daemon serves at once, in total and for one token. The
 /// second limit keeps one agent from locking out the others.
@@ -58,6 +59,7 @@ impl State {
             stop: Notify::new(),
             sessions: Mutex::default(),
             cleanup: Mutex::default(),
+            journal: Mutex::default(),
         }
     }
     /// Collect garbage and record the outcome for `admin.status`.
@@ -256,12 +258,12 @@ async fn serve(stream: Stream, state: Arc<State>) -> Result<()> {
         .await?;
         return Ok(());
     }
-    let identity = state
-        .tokens
-        .authenticate(first.params["token"].as_str().unwrap_or(""));
-    let who = match identity {
+    let token = first.params["token"].as_str().unwrap_or("");
+    let who = match state.tokens.authenticate(token) {
         Ok(w) => w,
         Err(e) => {
+            // Answer the client even if the journal cannot be written.
+            let _ = state.audit_rejection(token, &e);
             send(&mut stream, first.id, Err(e)).await?;
             return Ok(());
         }
@@ -310,7 +312,7 @@ async fn serve(stream: Stream, state: Arc<State>) -> Result<()> {
         } else {
             state.dispatch(&who, &request.method, request.params).await
         };
-        audit(&who, audit_method, request.run_id.as_deref(), &result)?;
+        state.audit(&who, audit_method, request.run_id.as_deref(), &result)?;
         let stopping = request.method == "admin.stop" && result.is_ok();
         send(&mut stream, request.id, result).await?;
         if stopping {
@@ -338,39 +340,51 @@ async fn authenticated_frame<R: tokio::io::AsyncBufRead + Unpin>(
     }
 }
 
-fn audit(
-    who: &auth::Identity,
-    method: &str,
-    run_id: Option<&str>,
-    result: &Result<Value>,
-) -> Result<()> {
-    let op = match method {
-        "obj.put" | "obj.get" | "obj.list" | "obj.stat" | "obj.versions" | "obj.restore"
-        | "obj.delete" | "ckpt.save" | "ckpt.resume" | "ns.list" | "ns.config" | "token.create"
-        | "token.list" | "token.revoke" | "token.rotate_admin" | "admin.status" | "admin.gc"
-        | "admin.doctor" | "admin.import" | "admin.export" | "admin.stop" | "admin.audit"
-        | "mcp.tools" => method,
-        _ => "unknown",
-    };
-    let success = result.as_ref().ok();
-    let object_id = success
-        .and_then(|v| v["uri"].as_str())
-        .and_then(|uri| uri.rsplit('/').next())
-        .map(|id| id.split('@').next().unwrap_or(id));
-    let line = json!({"ts":blob_core::now(),"token_id":who.id,"agent":who.name,"op":op,
+impl State {
+    fn audit(
+        &self,
+        who: &auth::Identity,
+        method: &str,
+        run_id: Option<&str>,
+        result: &Result<Value>,
+    ) -> Result<()> {
+        let op = match method {
+            "obj.put" | "obj.get" | "obj.list" | "obj.stat" | "obj.versions" | "obj.restore"
+            | "obj.delete" | "ckpt.save" | "ckpt.resume" | "ns.list" | "ns.config"
+            | "token.create" | "token.list" | "token.revoke" | "token.rotate_admin"
+            | "admin.status" | "admin.gc" | "admin.doctor" | "admin.import" | "admin.export"
+            | "admin.stop" | "admin.audit" | "mcp.tools" => method,
+            _ => "unknown",
+        };
+        let success = result.as_ref().ok();
+        let object_id = success
+            .and_then(|v| v["uri"].as_str())
+            .and_then(|uri| uri.rsplit('/').next())
+            .map(|id| id.split('@').next().unwrap_or(id));
+        let entry = json!({"ts":blob_core::now(),"token_id":who.id,"agent":who.name,"op":op,
         "object_id":object_id,
         "run_id":run_id.filter(|id| blob_ipc::validate_run_id(Some(id)).is_ok()),
         "version":success.and_then(|v|v.get("version")),"result":result.as_ref().map_or_else(|e|e.code.as_str(),|_|"ok")});
-    let p = blob_client::home()?.join("audit.log");
-    let mut opts = std::fs::OpenOptions::new();
-    opts.create(true).append(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(0o600);
+        self.journal
+            .lock()
+            .map_err(|_| Error::internal())?
+            .append(&blob_client::home()?, &entry)
     }
-    let mut f = opts.open(p).map_err(|_| Error::internal())?;
-    writeln!(f, "{line}").map_err(|_| Error::internal())
+    /// Record a failed sign-in. It names the agent only when the token was once
+    /// valid, and never includes what the client sent.
+    fn audit_rejection(&self, token: &str, error: &Error) -> Result<()> {
+        let former = self.tokens.former(token)?;
+        let (id, agent) = former.unzip();
+        let mut journal = self.journal.lock().map_err(|_| Error::internal())?;
+        let Some(omitted) = journal.admit_rejection(std::time::Instant::now()) else {
+            return Ok(());
+        };
+        let mut entry = json!({"ts":blob_core::now(),"token_id":id,"agent":agent,"op":"auth.hello","result":error.code});
+        if omitted > 0 {
+            entry["omitted"] = json!(omitted);
+        }
+        journal.append(&blob_client::home()?, &entry)
+    }
 }
 pub async fn start() -> Result<()> {
     let token = blob_client::token()?;

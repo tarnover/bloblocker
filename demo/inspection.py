@@ -53,6 +53,14 @@ def main():
             assert cli('log', '--run-id', 'missing')['entries'] == []
             assert 'CANARY-PRIVATE' not in (home / 'audit.log').read_text()
             assert token not in (home / 'audit.log').read_text()
+            guess = 'blob_at_' + 'x' * 8 + '_' + 'y' * 32
+            cli('ls', overrides={'BLOB_TOKEN': guess}, code=4)
+            cli('token', 'revoke', 'reviewer')
+            cli('ls', overrides=actor, code=4)
+            rejected = [e for e in cli('log')['entries'] if e['op'] == 'auth.hello']
+            assert [(e['agent'], e['result']) for e in rejected] == [('reviewer', 'forbidden'), (None, 'forbidden')]
+            log = (home / 'audit.log').read_text()
+            assert guess not in log and token not in log
             cli('status', overrides={'BLOB_RUN_ID': 'bad\nlabel'}, code=2)
             assert 'Expired objects:' in cli('gc', json_output=False)
             assert set(cli('gc')) == {'tombstoned', 'pruned'}

@@ -202,7 +202,7 @@ Input (task fields form the stored checkpoint document):
 }
 ```
 
-Output: `{ "uri", "task", "version", "created_at" }`.
+Output: `{ "uri", "task", "version", "created_at" }`. If any referenced version has an expiry date, `expiring_artifacts` lists each as `{uri, expires_at}`. A checkpoint does not extend it: save the evidence without a `ttl` if the task needs it for longer.
 
 The MCP server refreshes `context.repo`, `branch`, `commit`, `worktree` and `cwd`
 from its own working directory on each save, preserving custom context fields.
@@ -253,10 +253,11 @@ Input:
 Output without `task`:
 ```json
 { "checkpoints": [ { "task": "auth-review", "title": "...", "status": "in_progress", "summary": "...",
-                     "next_action": "...", "updated_at": "...", "written_by": "claude-code", "version": 2 } ] }
+                     "next_action": "...", "updated_at": "...", "written_by": "claude-code", "version": 2 } ],
+  "truncated": false }
 ```
 
-Text fields longer than 4 KiB end in `…`; load the task for the full text. Objects with the checkpoint content type that are not usable checkpoints are left out of `checkpoints`. If any were found, up to ten are reported in `unreadable` as `{uri, name, version, written_by}`. Invalid JSON or non-object content also returns `invalid_argument` when loaded by `task`.
+`truncated` is `true` when `limit` left out further checkpoints. Load those by `task`, or page through the namespace with `blob_list`. Text fields longer than 4 KiB end in `…`; load the task for the full text. Objects with the checkpoint content type that are not usable checkpoints are left out of `checkpoints`. If any were found, up to ten are reported in `unreadable` as `{uri, name, version, written_by}`. Invalid JSON or non-object content also returns `invalid_argument` when loaded by `task`.
 
 Output with `task`:
 ```json
