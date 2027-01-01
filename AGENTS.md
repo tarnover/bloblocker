@@ -50,3 +50,6 @@ This file guides changes to this repository.
   release preparation commit; a version-number replacement alone is not a review.
 - Keep the hosted installer's default pinned to a published, verified release.
   Update it after the new signed assets are available, then recheck installation.
+  Update the installer commit, checksum and version in `spec/CLOUD-SESSIONS.md` too.
+- Pin GitHub Actions to full commit hashes with the version in a comment. Release
+  builds must not restore caches.
