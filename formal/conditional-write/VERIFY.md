@@ -133,6 +133,22 @@ counts below, all 17 model faults fired, both Rust fault patches failed their
 target tests, and the 11 regenerated Local and catalogue traces replayed. The
 S3 traces were not regenerated; the S3 backend did not change.
 
+### Input limits and parallel cleanup reads
+
+`Engine::write` now rejects an invalid content type before it reads the catalogue
+or uploads anything, so a rejected call adds no step. `gc_catalogues` reads object
+heads eight at a time instead of one by one. All reads still finish between
+`GcList` and `GcBarrier`, and any failed read still ends the run before the
+barrier. Periodic cleanup moved to its own task, so stopping the daemon can now
+interrupt it between steps, as a crash already could. Every promise is checked in
+each reachable state, including those where GC goes no further. In `service.rs`,
+only checkpoint size and author reporting changed.
+
+On Linux with TLC 1.7.4 and Rust 1.101.0, all four configurations matched the
+counts below, all 17 model faults fired, both Rust fault patches failed their
+target tests and passed after removal, and the 11 regenerated Local and catalogue
+traces replayed. The S3 traces were not regenerated; the S3 backend did not change.
+
 ## Bounds and results
 
 | Configuration | Bounds | States / depth |
@@ -255,14 +271,14 @@ the prior redundant retries; 32 local updates now publish without CAS conflicts.
 
 ```text
 covered:
-  - crates/blob-core/src/catalogue.rs 76dea4564b9f
+  - crates/blob-core/src/catalogue.rs 05e8bc8e9074
     > fn next_revision(
     > fn observe_revision(
     > async fn commit_catalogue(
     > async fn write_catalogue(
     > async fn gc_catalogues(
     > Ok(serde_json::json!({"tombstoned":tombstoned,"pruned":pruned}))
-  - crates/blob-core/src/lib.rs edf6d92ffd69
+  - crates/blob-core/src/lib.rs e1e93008bd40
     > fn observed(&self,
     > fn namespace_writer(&self,
     > fn observation(&self,
@@ -303,7 +319,7 @@ covered:
   - crates/blob-backend/src/s3.rs a8fa3e59d111
     > async fn put(&self,
     > async fn delete(&self,
-  - crates/lockerd/src/service.rs e46cd73f5856
+  - crates/lockerd/src/service.rs 0c1af2f752a0
     > let if_version = p
     > async fn resume(&self,
   - Cargo.toml a2adb9d4f306
