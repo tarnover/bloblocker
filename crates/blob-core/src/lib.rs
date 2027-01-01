@@ -126,6 +126,8 @@ pub fn expires(ttl: Option<&str>) -> Result<Option<String>> {
     })
     .transpose()
 }
+/// Longest accepted content type. Listings return it, so it must stay small.
+pub const MAX_CONTENT_TYPE: usize = 255;
 pub fn expired(meta: &Meta) -> bool {
     meta.expires_at.as_ref().is_some_and(|value| {
         OffsetDateTime::parse(value, &Rfc3339)
@@ -1071,6 +1073,13 @@ impl Engine {
                 > 4096
         {
             return Err(Error::invalid("Tags or metadata exceed limits"));
+        }
+        if options.content_type.as_ref().is_some_and(|t| {
+            t.is_empty() || t.len() > MAX_CONTENT_TYPE || t.chars().any(char::is_control)
+        }) {
+            return Err(Error::invalid(
+                "Content type must be 1–255 bytes without control characters",
+            ));
         }
         namespace_valid(ns)?;
         // Queue local writers before reading the catalogue snapshot. Other

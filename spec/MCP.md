@@ -13,7 +13,7 @@
 { "error": { "code": "conflict", "message": "Object changed since version 3 (now 4).", "hint": "Call blob_get to read version 4, then retry with if_version: 4." } }
 ```
 
-Error codes: `invalid_argument`, `not_found`, `forbidden`, `conflict`, `too_large`, `rollback_detected`, `integrity_error`, `unsupported_suite`, `backend_unavailable`, `daemon_unavailable`, `internal`.
+Error codes: `invalid_argument`, `not_found`, `forbidden`, `conflict`, `too_large`, `rollback_detected`, `integrity_error`, `unsupported_suite`, `backend_unavailable`, `daemon_unavailable`, `busy`, `internal`. `busy` means this token already has 16 open connections; clients retry for about three seconds before reporting it.
 
 A storage timeout or `backend_unavailable` does not prove that a write failed to
 commit. A lost success reply can also become `conflict` when the SDK retries.
@@ -67,6 +67,8 @@ Input schema:
   "oneOf": [ { "required": ["content"] }, { "required": ["source"] } ]
 }
 ```
+
+`content_type` can be up to 255 bytes without control characters.
 
 Output:
 ```json
@@ -219,6 +221,8 @@ See the [worktree workflow](../QUICKSTART.md#parallel-sessions-and-git-worktrees
 
 Stored as object `name = <task>` in `namespace`, `content_type = application/vnd.blob.checkpoint+json`, tags `["checkpoint", "status:<status>"]`. Artifact URIs are validated to exist and be readable by the caller; missing ones fail with `invalid_argument` naming them. Before saving, each artifact URI is canonicalized and pinned to its explicit version, or the current version observed during validation when no version was given. Pass the version returned by `blob_put` or `blob_get` explicitly to identify exactly the evidence you used, even if another writer updates it before checkpointing.
 
+A checkpoint document can be up to 256 KiB; larger ones fail with `too_large`. Store details with `blob_put` and reference them as artifacts. `blob_put` rejects the checkpoint content type, so every new checkpoint passes these checks.
+
 Use `if_version: 0` for a task that must be new, or the checkpoint version returned by `blob_resume` for an update. On `conflict`, reload and reconcile before retrying. Omitting `if_version` remains supported but does not reject stale task updates.
 
 Artifact checks share fresh namespace metadata within a request and use bounded
@@ -252,7 +256,7 @@ Output without `task`:
                      "next_action": "...", "updated_at": "...", "written_by": "claude-code", "version": 2 } ] }
 ```
 
-Objects with the checkpoint content type that are not usable checkpoints are left out of `checkpoints`. If any were found, up to ten are reported in `unreadable` as `{uri, name, version, written_by}`. Invalid JSON or non-object content also returns `invalid_argument` when loaded by `task`.
+Text fields longer than 4 KiB end in `…`; load the task for the full text. Objects with the checkpoint content type that are not usable checkpoints are left out of `checkpoints`. If any were found, up to ten are reported in `unreadable` as `{uri, name, version, written_by}`. Invalid JSON or non-object content also returns `invalid_argument` when loaded by `task`.
 
 Output with `task`:
 ```json
@@ -266,7 +270,7 @@ Output with `task`:
 }
 ```
 
-Artifacts are stat-ed, not fetched, so resume stays small. Returned artifact metadata (including URI, version, size, hash and author) describes the referenced version, even when a newer version exists. The agent then calls `blob_get` with the returned versioned URI for what it needs. A pruned, expired or deleted version reports `exists: false`; a reader lacking artifact scope also receives `accessible: false`. Resume never substitutes a newer version for an unavailable pinned reference.
+`checkpoint.written_by` always names the authenticated writer of that version. Artifacts are stat-ed, not fetched, so resume stays small. Returned artifact metadata (including URI, version, size, hash and author) describes the referenced version, even when a newer version exists. The agent then calls `blob_get` with the returned versioned URI for what it needs. A pruned, expired or deleted version reports `exists: false`; a reader lacking artifact scope also receives `accessible: false`. Resume never substitutes a newer version for an unavailable pinned reference.
 
 Older checkpoints with unversioned references remain readable: their references resolve to the current version when resumed, and returned artifact metadata includes that versioned URI. Saving a new checkpoint pins those references. The current version of a checkpoint protects its pinned versions from `max_versions` pruning until its status is `done` or `abandoned`. Pinning does not prevent deletion or expiry, does not cover earlier versions of the checkpoint, and does not bring back versions already pruned. A version pruned while the checkpoint is being saved can still be lost; resume then reports `exists: false`. Every client that writes to the locker must run v0.2.2 or later, because older clients prune without checking pins.
 

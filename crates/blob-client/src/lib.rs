@@ -150,7 +150,20 @@ pub struct Client {
     next: u64,
 }
 impl Client {
+    /// Connect and authenticate. A token at its connection limit is retried
+    /// for about three seconds, because most connections serve a single call.
     pub async fn connect(token: &str, autostart: bool) -> Result<Self> {
+        for delay in [50, 100, 200, 400, 800, 1600] {
+            match Self::connect_once(token, autostart).await {
+                Err(e) if e.code == "busy" => {
+                    tokio::time::sleep(std::time::Duration::from_millis(delay)).await
+                }
+                result => return result,
+            }
+        }
+        Self::connect_once(token, autostart).await
+    }
+    async fn connect_once(token: &str, autostart: bool) -> Result<Self> {
         let path = socket()?;
         let mut stream = open_stream(&path).await;
         if stream.is_err() && autostart {
