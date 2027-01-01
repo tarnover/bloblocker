@@ -212,6 +212,28 @@ impl Tokens {
             admin,
         })
     }
+    /// The ID and name of an expired or revoked token, if its secret matches.
+    pub fn former(&self, token: &str) -> Result<Option<(String, String)>> {
+        let Some((id, secret)) = token
+            .strip_prefix("blob_at_")
+            .and_then(|s| s.split_once('_'))
+        else {
+            return Ok(None);
+        };
+        let row: Option<(String, Vec<u8>)> = self
+            .db
+            .lock()
+            .map_err(|_| Error::internal())?
+            .query_row("SELECT name,hash FROM tokens WHERE id=?", [id], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .optional()
+            .map_err(|_| Error::internal())?;
+        Ok(row.and_then(|(name, hash)| {
+            let actual = c::hash(secret.as_bytes());
+            bool::from(hash.as_slice().ct_eq(&actual)).then(|| (id.into(), name))
+        }))
+    }
     pub fn valid(&self, id: &str) -> Result<bool> {
         let db = self.db.lock().map_err(|_| Error::internal())?;
         let valid:i64=db.query_row("SELECT COUNT(*) FROM tokens WHERE id=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>?)",params![id,blob_core::now()],|r|r.get(0)).map_err(|_|Error::internal())?;
@@ -291,6 +313,19 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+    #[test]
+    fn only_a_matching_secret_identifies_a_rejected_token() {
+        let tokens = Tokens::open(std::path::Path::new(":memory:")).unwrap();
+        let (raw, who) = tokens.create("reviewer", vec![], None, false).unwrap();
+        tokens.revoke("reviewer").unwrap();
+        assert!(tokens.authenticate(&raw).is_err());
+        let former = tokens.former(&raw).unwrap();
+        assert_eq!(former, Some((who.id.clone(), "reviewer".into())));
+        let guess = format!("blob_at_{}_{}", who.id, "x".repeat(32));
+        for token in [guess.as_str(), "", "blob_at_", "secret"] {
+            assert_eq!(tokens.former(token).unwrap(), None);
         }
     }
     #[test]

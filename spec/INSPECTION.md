@@ -25,6 +25,12 @@ operators can correlate activity with its verified journal. No file contents or
 tokens are recorded in the activity log. It records opaque object IDs and
 versions, omitting namespace and object names.
 
+Since v0.2.3, rejected sign-ins appear as `auth.hello` with the result `forbidden`.
+The entry names the agent if its token expired or was revoked; otherwise the
+agent is unknown. At most ten are recorded each minute, and the next entry counts
+those left out in `omitted`. At 32 MiB the log moves to `audit.log.1`, replacing
+the previous one, so copy older logs elsewhere if you need to keep them.
+
 Blob also cleans up every ten minutes. `blob status` shows the latest result under
 `cleanup`, or `null` if none has finished since the daemon started.
 

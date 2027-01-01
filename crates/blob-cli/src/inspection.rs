@@ -63,6 +63,9 @@ pub fn print_log(value: &Value) {
                     .map(|r| format!("  run={}", field(r)))
                     .unwrap_or_default()
             );
+            if let Some(omitted) = entry["omitted"].as_u64() {
+                println!("  {omitted} earlier failed sign-ins were not recorded");
+            }
         }
         if value["truncated"].as_bool() == Some(true) {
             println!("Showing a bounded tail of the local activity log.");

@@ -17,6 +17,7 @@ Use the connected server's discovered names for the five tools below.
 Call `blob_resume` with the task ID and checkpoint namespace when known. Otherwise
 list recent checkpoints, match their task and repository context to the user's
 request, and load the relevant one. Use `include_done: true` to find finished work.
+If the list is `truncated`, raise `limit` (up to 50) or ask for the task ID.
 Compare its repository, branch and `context.commit` with the checkout you are
 working in. A checkpoint does not switch branches or restore uncommitted code.
 Resolve a mismatch before relying on branch-specific findings.
@@ -52,7 +53,9 @@ another checkout or using Symbiont's Blob broker. That broker accepts inline
 Symbiont supplies its protected run ID; keep its policy and approval checks in place.
 Record decisions and evidence, not
 private model reasoning. Use the version returned by `blob_resume` as
-`if_version` when updating a checkpoint, or `0` for a new task.
+`if_version` when updating a checkpoint, or `0` for a new task. Keep long evidence
+in artifacts; a checkpoint is limited to 256 KiB. If the result lists
+`expiring_artifacts`, tell the user which evidence will expire and when.
 
 On `conflict`, reload the current state and reconcile the other writer's work
 before retrying. Never remove `if_version` just to force an update. If competing
