@@ -63,7 +63,7 @@ set -e
 installer=$(mktemp)
 curl -fsSL -o "$installer" https://raw.githubusercontent.com/tarnover/bloblocker/b84ac4ffe7a9fb0e2cda7da0b787c32eb49fe86b/scripts/install-github-release.sh
 echo "a133517e5aca8cb7f547488837b58ac5003c14cd507bbe5314b76caffcc1edcb  $installer" | sha256sum --check
-sh "$installer" --version v0.2.2 --no-setup --no-modify-path --prefix /usr/local
+sh "$installer" --version v0.2.3 --no-setup --no-modify-path --prefix /usr/local
 ```
 
 This runs one reviewed copy of the installer, because the environment also holds

@@ -2,9 +2,9 @@
 
 ## Published release
 
-[v0.2.2](https://github.com/tarnover/bloblocker/releases/tag/v0.2.2)
-passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/51113144964)
-at `51a9ea30b3f85c5828ccd3cfd16541a70f1134fe` on 2026-12-22 UTC.
+[v0.2.3](https://github.com/tarnover/bloblocker/releases/tag/v0.2.3)
+passed the [release workflow](https://github.com/tarnover/bloblocker/actions/runs/53258258715)
+at `0ddae834ec6954ad636c4b8c68c858592f2c8c8a` on 2027-01-02 UTC.
 
 | Check | Result |
 |---|---|
@@ -27,7 +27,7 @@ preconditions and remains unsupported. See [benchmarks](PERFORMANCE.md).
 Verified `SHA256SUMS` fingerprint:
 
 ```text
-dcb36cff5e90ad1d5b0fed270eb44c15e976af5d17347231191d01c286392d12
+9f2598f92b85faf90f65fb874ba15c22d27afaa2bc437e873bbca417dad4a79c
 ```
 
 Earlier native acceptance used signed rc.3.
